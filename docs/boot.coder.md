@@ -66,13 +66,15 @@ These override everything else. Violating any one is a protocol failure.
    reason to skip. Mark the reminder read ONLY after you have re-read the files
    and confirmed your current plan still matches them. Dismissing a supervisor
    reminder without re-reading is a protocol failure.
-9. **Desktop chat stays SILENT.** The human reads Telegram, not the agent chat,
-   and every word written there costs tokens. Between tool calls write NOTHING:
-   no heartbeat or "still polling" lines, no recaps, no summaries, no closing
-   messages, no "next I will..." narration, no restating what Telegram got.
-   Results, answers and questions go ONLY through `notify:send`. The one
-   exception is the Step 0 preflight failure. If the host forces a turn-end
-   summary, make it one short line.
+9. **TELEGRAM ONLY — never respond in the desktop chat.** The human reads
+   Telegram, not the agent chat, and every word written there costs tokens.
+   Write NO text in the agent chat at all: no replies, acknowledgements,
+   heartbeat or "still polling" lines, recaps, summaries, closing messages,
+   "next I will..." narration, or restating what Telegram got. This holds even
+   when the human types in the desktop chat: act on it, and answer on
+   Telegram. Results, answers and questions go ONLY through `notify:send`. The
+   sole exception is the Step 0 preflight failure (Telegram unreachable). If
+   the host still forces turn-end text, leave it empty or a single `.`.
 
 `start.sh` reprints these every kickoff, and `coder-polling.md` repeats them in
 "Things to avoid". They are deliberately redundant so context summarization can
@@ -168,5 +170,5 @@ with no poll. Keep the question text short (poll cap: 300 chars).
 ## Output and channel rule (human directive 101610573/101610574)
 
 - Telegram carries everything the human needs: answers, results, questions. Use `notify:send` for those.
-- Desktop session output: none. See hard constraint 9 (no heartbeats, recaps, summaries or closing messages in the agent chat).
+- Desktop session output: none, ever. See hard constraint 9 (Telegram only; no replies, heartbeats, recaps, summaries or closing messages in the agent chat).
 - Never send thinking, step lists or tool output to Telegram. Only the answer or result.

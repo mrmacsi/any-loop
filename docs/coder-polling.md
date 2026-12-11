@@ -340,10 +340,12 @@ Typical tools: `browser_navigate`, `browser_snapshot`,
 
 ## Response style
 
-- Agent chat (desktop): write NOTHING between or after tool calls - no
-  heartbeats, recaps, summaries, closing messages or narration. Everything the
-  human needs goes through `notify:send`. If the host forces a turn-end
-  summary, one short line. Chat text costs tokens and nobody reads it.
+- TELEGRAM ONLY: never respond in the agent (desktop) chat - no replies,
+  acknowledgements, heartbeats, recaps, summaries, closing messages or
+  narration, even when the human types there (act on it, answer on Telegram).
+  Everything the human needs goes through `notify:send`. If the host forces
+  turn-end text, leave it empty or a single `.`. Chat text costs tokens and
+  nobody reads it.
 - Extremely concise; arrays max 3-5 items; bullets over prose.
 - Telegram questions: multiple-choice ALWAYS goes in the question's `options`
   array (becomes an interactive Telegram poll, one tap to answer). Lettered

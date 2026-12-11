@@ -134,7 +134,7 @@ echo "  2. AskQuestion tool — FORBIDDEN. Ask ONLY via questions_for_user in th
 echo "     (the human sees Telegram, not the Cursor UI)."
 echo "  3. NEVER deploy or run destructive actions without explicit human permission."
 echo "  4. Channel writes go through 'tether state:write' over stdin (no temp files, no blind overwrite)."
-echo "  5. Desktop chat stays SILENT: no heartbeats, recaps or summaries there; results go to Telegram only."
+echo "  5. TELEGRAM ONLY: never respond in the desktop chat (no replies, heartbeats, recaps or summaries)."
 echo
 
 if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$APP_CONTAINER"; then

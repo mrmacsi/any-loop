@@ -170,3 +170,11 @@ those files. All mutations remain script-only.
 
 - The `tasks` queue (coder-owned), the coder's `tether.json` writes, the human
   listener (singleton, already running), and any production/deploy step.
+
+## Telegram only — never respond in the desktop chat
+
+- Write NO text in the agent (desktop) chat: no replies, acknowledgements,
+  heartbeats, recaps, summaries or closing messages, even when the human types
+  there (act on it, answer on Telegram). Everything goes through `notify:send`.
+- Sole exception: the preflight failure (Telegram unreachable). If the host
+  forces turn-end text, leave it empty or a single `.`.
