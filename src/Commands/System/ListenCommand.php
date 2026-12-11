@@ -57,6 +57,7 @@ final class ListenCommand extends Command
         $listener = new Listener($token, $chatId, $role);
 
         do {
+            tether_listener_stamp($role);
             try {
                 $written = $listener->pollOnce();
                 if ($written > 0) {

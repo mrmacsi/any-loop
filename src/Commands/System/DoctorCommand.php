@@ -70,8 +70,10 @@ final class DoctorCommand extends Command
         };
 
         // 1 + 2. Listener processes.
-        $coderProcs = $detectListener(false);
-        $coachProcs = $detectListener(true);
+        // A listener in another container (Docker route) or outside this
+        // container is invisible as a process; its fresh heartbeat counts.
+        $coderProcs = $detectListener(false) ?: (tether_listener_alive('coder') ? ['coder listener (fresh heartbeat)'] : []);
+        $coachProcs = $detectListener(true) ?: (tether_listener_alive('coach') ? ['coach listener (fresh heartbeat)'] : []);
         $coderUp = $coderProcs !== [];
 
         // 3. Coder bot reachable (getMe, no getUpdates).

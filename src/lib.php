@@ -119,6 +119,33 @@ function tether_ensure_channel(?string $file = null): bool
 }
 
 /**
+ * Listener liveness by heartbeat file, so system:doctor can see a listener it
+ * cannot see as a process: one in another container (Docker route) or on the
+ * host when doctor runs in a container. The listener stamps it every cycle;
+ * a getUpdates long poll lasts up to ~40 s, so 120 s means it stopped.
+ */
+function tether_listener_heartbeat_file(string $role): string
+{
+    return tether_dir().'/runtime/listener-'.($role === 'coach' ? 'coach' : 'coder').'.alive';
+}
+
+function tether_listener_stamp(string $role): void
+{
+    $file = tether_listener_heartbeat_file($role);
+    if (! is_dir(dirname($file))) {
+        @mkdir(dirname($file), 0775, true);
+    }
+    @file_put_contents($file, (string) time());
+}
+
+function tether_listener_alive(string $role, int $maxAgeSeconds = 120): bool
+{
+    $stamp = @file_get_contents(tether_listener_heartbeat_file($role));
+
+    return is_string($stamp) && ctype_digit(trim($stamp)) && (time() - (int) trim($stamp)) <= $maxAgeSeconds;
+}
+
+/**
  * The Telegram getUpdates offset file. A second concurrent listener (the coach
  * bot) MUST use its own offset file via TETHER_OFFSET_FILE so the two listeners
  * never clobber each other's last-seen update id; unset keeps the default.

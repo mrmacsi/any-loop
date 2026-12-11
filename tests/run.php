@@ -482,6 +482,15 @@ check('ensure_channel: creates a missing channel', tether_ensure_channel($freshC
 check('ensure_channel: leaves an existing channel alone', tether_ensure_channel($freshChannel) === false);
 exec('rm -rf '.escapeshellarg(dirname($freshChannel)));
 
+// ── Listener heartbeat (doctor sees listeners in other containers) ──────
+$hb = tether_listener_heartbeat_file('coach');
+$hbBackup = is_file($hb) ? file_get_contents($hb) : null;
+tether_listener_stamp('coach');
+check('heartbeat: fresh stamp = alive', tether_listener_alive('coach') === true);
+file_put_contents($hb, (string) (time() - 600));
+check('heartbeat: stale stamp = not alive', tether_listener_alive('coach') === false);
+$hbBackup === null ? @unlink($hb) : file_put_contents($hb, $hbBackup);
+
 // ── Coder self-remind cadence ────────────────────────────────────────────
 check('Self-remind: coder default is 60 min', tether_coder_self_remind_seconds() === 3600);
 putenv('TETHER_CODER_SELF_REMIND_SECONDS=120');
