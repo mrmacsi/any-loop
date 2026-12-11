@@ -784,7 +784,7 @@ function tether_stop_background_processes(): bool
 /**
  * Whether a human message is an explicit SUMMON for the supervisor to act NOW,
  * bypassing the grace window. Triggered by mentioning the supervisor bot handle
- * (default @your_supervisor_bot, override via TELEGRAM_SUPERVISOR_HANDLE)
+ * (set via TELEGRAM_SUPERVISOR_HANDLE in .env; no default)
  * or by an explicit "@supervisor" / "supervisor:" address. Kept deliberately
  * narrow so casual mentions of the word "supervisor" do NOT trigger it.
  */
@@ -795,7 +795,7 @@ function tether_message_is_summon(string $text): bool
         return false;
     }
 
-    $handle = mb_strtolower((string) (tether_env('TELEGRAM_SUPERVISOR_HANDLE') ?? '@your_supervisor_bot'));
+    $handle = mb_strtolower((string) (tether_env('TELEGRAM_SUPERVISOR_HANDLE') ?? ''));
 
     return ($handle !== '' && str_contains($t, $handle))
         || str_contains($t, '@supervisor')
@@ -805,12 +805,13 @@ function tether_message_is_summon(string $text): bool
 /**
  * The coach bot's @handle, used to route inbound messages in a SHARED group
  * chat: a message is "for the coach" when it @mentions this handle or replies to
- * one of the coach bot's messages. Override via TELEGRAM_COACH_HANDLE; defaults
- * to @your_coach_bot. Always returned lowercased with a leading '@'.
+ * one of the coach bot's messages. Set via TELEGRAM_COACH_HANDLE in .env; there is
+ * no default, so an unset handle disables @mention routing. Returned lowercased
+ * with a leading '@'.
  */
 function tether_coach_handle(): string
 {
-    $handle = mb_strtolower(trim((string) (tether_env('TELEGRAM_COACH_HANDLE') ?? '@your_coach_bot')));
+    $handle = mb_strtolower(trim((string) (tether_env('TELEGRAM_COACH_HANDLE') ?? '')));
     if ($handle === '') {
         return '';
     }
