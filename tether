@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Tether CLI - single CLI entry point for every tether operation.
+ *
+ *   php .tether/tether list                 # all commands + descriptions
+ *   php .tether/tether <group>:<cmd> [...]  # run a command
+ *   php .tether/tether <group>:<cmd> --help # usage for one command
+ */
+require_once __DIR__.'/src/bootstrap.php';
+
+use Tether\Console\Kernel;
+
+exit(Kernel::boot()->run(array_slice($_SERVER['argv'], 1)));

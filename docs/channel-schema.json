@@ -1,0 +1,41 @@
+{
+  "_comment": "Fixed schema of .tether/tether.json (annotated example, not live data). Agent-owned keys: status, agent_reasoning, questions_for_user, next_actions, dry_run - written ONLY via `tether state:write`. Script-owned keys: tasks, agents, user_communications - never hand-edit.",
+  "status": "working | awaiting_user | blocked | done | idle",
+  "agent_reasoning": ["2-3 bullets"],
+  "questions_for_user": [
+    {
+      "id": 1,
+      "question": "...",
+      "recommendation": "...",
+      "asked_at": "<iso8601|null>",
+      "answered_by": "human|supervisor|null",
+      "answer": null,
+      "answered_at": null,
+      "human_only": false,
+      "task_id": "t-<short>",
+      "options": ["a) ...", "b) ..."]
+    }
+  ],
+  "next_actions": ["..."],
+  "dry_run": { "required": false, "commands": [], "impact": "" },
+  "user_communications": [
+    {
+      "id": "<unique>",
+      "text": "...",
+      "received_at": "<iso8601>",
+      "read": false,
+      "author": "human | supervisor"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t-<short>",
+      "description": "...",
+      "status": "pending | analysing | working | completed",
+      "started_at": null,
+      "ended_at": null,
+      "recommendations": [{ "resolved_at": "...", "items": ["..."] }]
+    }
+  ],
+  "agents": { "coder": { "last_seen": "..." }, "supervisor": { "...": "..." } }
+}

@@ -1,0 +1,25 @@
+# Run from the host project root: docker compose -f .tether/docker-compose.yml ...
+# The project root is mounted at /workspace, so this repo is /workspace/.tether.
+x-tether: &tether
+  build: .
+  volumes:
+    - ..:/workspace
+  env_file:
+    - path: ../.env
+      required: false
+  entrypoint: ["php", ".tether/tether"]
+
+services:
+  tether:
+    <<: *tether
+
+  listener:
+    <<: *tether
+    command: ["system:listen"]
+    restart: unless-stopped
+
+  admin:
+    <<: *tether
+    command: ["admin:serve", "--host=0.0.0.0", "--port=8787"]
+    ports:
+      - "127.0.0.1:8787:8787"
