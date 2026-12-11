@@ -6,11 +6,19 @@ use Tether\Services\Admin\FileStore;
 
 $csrf = (string) getenv('TETHER_ADMIN_CSRF');
 if ($csrf === '') {
-    // Loopback-only admin: a per-run token keeps Save working without setup.
+    // Per-run secret: keeps Save working and signs the login cookie.
     $csrf = bin2hex(random_bytes(16));
 }
-$adminToken = (string) getenv('TETHER_ADMIN_TOKEN');
 $store = new FileStore(tether_dir());
+
+// Username/password lives in runtime/admin-credentials.json (set with
+// `admin.sh set-password`). Without it, only loopback works and no login is asked.
+$credsFile = tether_dir().'/runtime/admin-credentials.json';
+$creds = is_file($credsFile) ? json_decode((string) file_get_contents($credsFile), true) : null;
+$authOn = is_array($creds) && isset($creds['user'], $creds['hash']);
+$sessionCookie = 'tether_admin';
+$sessionValue = hash_hmac('sha256', 'session', $csrf);
+$loggedIn = $authOn && hash_equals($sessionValue, (string) ($_COOKIE[$sessionCookie] ?? ''));
 
 function respond(int $status, array $body): never
 {
@@ -21,7 +29,7 @@ function respond(int $status, array $body): never
 }
 
 // Reject DNS-rebinding: only loopback Host headers, plus private LAN addresses
-// when TETHER_ADMIN_LAN=1 (phone access). LAN access always needs the admin token.
+// when TETHER_ADMIN_LAN=1 (phone access). LAN access always needs the login.
 $host = $_SERVER['HTTP_HOST'] ?? '';
 $loopback = (bool) preg_match('/^(127\.0\.0\.1|localhost)(:\d+)?$/', $host);
 $lanAllowed = getenv('TETHER_ADMIN_LAN') === '1';
@@ -29,15 +37,57 @@ $lan = $lanAllowed && (bool) preg_match('/^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+
 if (! $loopback && ! $lan) {
     respond(403, ['error' => 'Bad host']);
 }
-if ($lan && $adminToken === '') {
-    respond(403, ['error' => 'LAN access needs TETHER_ADMIN_TOKEN']);
+if ($lan && ! $authOn) {
+    respond(403, ['error' => 'LAN access needs a login: run bash .tether/scripts/admin.sh set-password']);
 }
 
 $api = $_GET['api'] ?? null;
-if ($api !== null) {
-    if ($adminToken !== '' && ! hash_equals($adminToken, $_SERVER['HTTP_X_ADMIN_TOKEN'] ?? '')) {
-        respond(401, ['error' => 'Admin token required']);
+if ($api === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $req = json_decode((string) file_get_contents('php://input'), true) ?: [];
+    $okUser = $authOn && hash_equals((string) $creds['user'], (string) ($req['user'] ?? ''));
+    $okPass = $authOn && password_verify((string) ($req['pass'] ?? ''), (string) $creds['hash']);
+    if (! $okUser || ! $okPass) {
+        respond(401, ['error' => 'Wrong username or password']);
     }
+    setcookie($sessionCookie, $sessionValue, ['httponly' => true, 'samesite' => 'Strict', 'path' => '/']);
+    respond(200, ['ok' => true]);
+}
+if ($api !== null && $authOn && ! $loggedIn) {
+    respond(401, ['error' => 'Login required']);
+}
+if ($authOn && ! $loggedIn) {
+?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>any-loop admin login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="grid min-h-screen place-items-center bg-slate-100 text-slate-800">
+<form id="login" class="w-80 space-y-3 rounded bg-white p-6 shadow">
+  <h1 class="text-lg font-semibold">any-loop admin</h1>
+  <input name="user" autocomplete="username" placeholder="username" required class="w-full rounded border px-2 py-1">
+  <input name="pass" type="password" autocomplete="current-password" placeholder="password" required class="w-full rounded border px-2 py-1">
+  <button class="w-full rounded bg-slate-800 px-3 py-1 text-white">Sign in</button>
+  <p id="err" class="text-sm text-red-600"></p>
+</form>
+<script>
+document.getElementById('login').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const r = await fetch('?api=login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user: f.user.value, pass: f.pass.value})});
+  if (r.ok) location.reload(); else document.getElementById('err').textContent = (await r.json()).error;
+};
+</script>
+</body>
+</html>
+<?php
+    exit;
+}
+
+if ($api !== null) {
     try {
         if ($api === 'list') {
             respond(200, ['files' => $store->list()]);
@@ -71,7 +121,6 @@ if ($api !== null) {
 <header class="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-white px-6 py-3">
   <h1 class="text-lg font-semibold">any-loop admin</h1>
   <select id="file" class="rounded border px-2 py-1 text-sm"></select>
-  <?php if ($adminToken !== ''): ?><input id="tok" type="password" placeholder="admin token" class="rounded border px-2 py-1 text-sm"><?php endif; ?>
   <span id="msg" class="ml-auto text-sm text-slate-500"></span>
 </header>
 
@@ -121,7 +170,7 @@ if ($api !== null) {
 <script>
 const csrf = <?= json_encode($csrf) ?>;
 const $ = id => document.getElementById(id);
-const hdr = () => ({'X-Admin-Token': ($('tok')?.value ?? ''), 'X-CSRF-Token': csrf});
+const hdr = () => ({'X-CSRF-Token': csrf});
 const say = (t, bad = false) => { $('msg').textContent = t; $('msg').className = 'ml-auto text-sm ' + (bad ? 'text-red-600' : 'text-slate-500'); };
 let channel = null; // parsed tether.json, only while it is the open file
 
@@ -274,7 +323,6 @@ arm($('clearAll'), () => {
   saveChannel(channel, `Cleared ${n} message(s)`);
 });
 $('file').onchange = load;
-if ($('tok')) $('tok').onchange = () => { $('file').length = 0; init(); };
 $('format').onclick = () => {
   try { $('text').value = JSON.stringify(JSON.parse($('text').value), null, 2); say('Formatted'); }
   catch (e) { say('Not valid JSON: ' + e.message, true); }
