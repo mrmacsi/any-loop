@@ -475,6 +475,18 @@ check('tether_root: installed = parent of .tether', $rootProbe($pfBase.'/install
 check('tether_root: TETHER_ROOT wins', trim((string) shell_exec('TETHER_ROOT='.escapeshellarg($pfBase.'/empty').' '.$bin.' -r '.escapeshellarg('require '.var_export($pfBase.'/installed/.tether/src/lib.php', true).'; echo tether_root();').' 2>/dev/null')) === realpath($pfBase.'/empty'));
 exec('rm -rf '.escapeshellarg($pfBase));
 
+// ── Coder self-remind cadence ────────────────────────────────────────────
+check('Self-remind: coder default is 60 min', tether_coder_self_remind_seconds() === 3600);
+putenv('TETHER_CODER_SELF_REMIND_SECONDS=120');
+$_ENV['TETHER_CODER_SELF_REMIND_SECONDS'] = '120';
+check('Self-remind: env override', tether_coder_self_remind_seconds() === 120
+    && tether_coder_self_remind_due(['agents' => ['coder' => ['last_self_reminder_at' => gmdate('c', time() - 60)]]]) === false
+    && tether_coder_self_remind_due(['agents' => ['coder' => ['last_self_reminder_at' => gmdate('c', time() - 180)]]]) === true);
+putenv('TETHER_CODER_SELF_REMIND_SECONDS');
+unset($_ENV['TETHER_CODER_SELF_REMIND_SECONDS']);
+check('Self-remind: anchor carries the rules itself', str_contains(tether_coder_self_remind_anchor_text(), 'NEVER exit the poll loop')
+    && str_contains(tether_coder_self_remind_anchor_text(), 'TELEGRAM ONLY'));
+
 // ── Daemons (cross-platform start/stop) ──────────────────────────────────
 $psRows = [
     '  101 /usr/bin/php /p/.tether/tether system:listen',

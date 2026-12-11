@@ -240,9 +240,11 @@ it owns the full cadence internally and returns only when actionable. Or use
 - On `has_pending_tasks` (and no unread): a queued task - often coach-delegated
   (`[from coach]` prefix; `task:add` creates no unread message, so this is
   the only signal). Reset to cycle 1, start it (gates permitting).
-- On `self_remind: true` (~every 30 min, even with nothing to do): re-read
-  `.tether/docs/boot.coder.md` + this file, confirm you are still looping, resume.
-  Not an exit, not "nothing to do".
+- On `self_remind: true` (~every 60 min, even with nothing to do): read the
+  returned `self_remind_anchor` (the hard constraints in brief), confirm you
+  are still looping, resume. Re-read `boot.coder.md` + this file only if a
+  line is unfamiliar or your context was just summarized. Not an exit, not
+  "nothing to do".
 - If the channel does not parse (user mid-edit): wait 30 s, re-read; still
   broken = keep last known-good state and surface the error. Exact-match
   control texts `CONFIRM`, `ABORT`, `yes`, `no` are always complete.

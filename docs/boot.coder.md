@@ -137,10 +137,11 @@ If `.tether/docs/boot.coder.md` does not exist from your working folder, or `php
    actionable, so idle cycles cost no tokens. Otherwise use
    `php .tether/tether poll:once` with Await on the returned `next_wait_ms`. **Never stop polling** (until told, or the
    100-cycle idle cap: 30s each for the first 20 cycles, then 60s each through
-   cycle 100). Polling is critical. `poll:once` may return with `self_remind: true`
-   (no unread message) ~every 30 min — when it does, re-read
-   `.tether/docs/boot.coder.md` + `.tether/docs/coder-polling.md`, confirm you are
-   still looping, then resume silently. Do NOT print heartbeat lines in the
+   cycle 100). Polling is critical. The poll may return with `self_remind: true`
+   (no unread message) ~every 60 min (`TETHER_CODER_SELF_REMIND_SECONDS`) — when
+   it does, read the `self_remind_anchor` it returns (the hard constraints in
+   brief), confirm you are still looping, then resume silently. Re-read the full
+   docs only if a line in it is unfamiliar or your context was just summarized. Do NOT print heartbeat lines in the
    chat: the poll loop stamps `agents.coder.last_seen`, which is the heartbeat.
 
 Notify rule: send **exactly one** `php .tether/tether notify:send` per cycle,

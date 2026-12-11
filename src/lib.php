@@ -227,6 +227,19 @@ function tether_remind_seconds(): int
 }
 
 /**
+ * Seconds between the CODER's own self-anchor wake-ups from the poll loop.
+ * Separate from TETHER_REMIND_SECONDS (the supervisor's nudge) and longer by
+ * default (60 min): each wake-up costs the agent a turn, and the anchor text it
+ * returns already carries the rules, so it need not re-read the docs.
+ */
+function tether_coder_self_remind_seconds(): int
+{
+    $value = tether_env('TETHER_CODER_SELF_REMIND_SECONDS');
+
+    return ($value !== null && ctype_digit($value)) ? max(60, (int) $value) : 3600;
+}
+
+/**
  * Cadence (seconds) for supervisor progress reports: while the coder is working
  * the supervisor reports at most once per this-many seconds, measured from the
  * last report (a GLOBAL heartbeat, not per-task — short tasks must not starve
@@ -1279,13 +1292,14 @@ function tether_mark_self_reminded(): bool
  * files). The coder's Cursor window is context-summarized over a long session,
  * so it can forget it is in a poll loop and silently stop. This is the
  * coder-side counterpart to tether_supervisor_self_remind_due, throttled by
- * TETHER_REMIND_SECONDS (default 30 min) via agents.coder.last_self_reminder_at.
+ * TETHER_CODER_SELF_REMIND_SECONDS (default 60 min) via
+ * agents.coder.last_self_reminder_at.
  *
  * @param  array<string,mixed>  $data
  */
 function tether_coder_self_remind_due(array $data, ?int $throttleSeconds = null): bool
 {
-    $throttle = $throttleSeconds ?? tether_remind_seconds();
+    $throttle = $throttleSeconds ?? tether_coder_self_remind_seconds();
     $agents = (isset($data['agents']) && is_array($data['agents'])) ? $data['agents'] : [];
     $last = $agents['coder']['last_self_reminder_at'] ?? null;
     if (is_string($last)) {
@@ -1335,25 +1349,28 @@ function tether_critical_rules_banner(): string
 }
 
 /**
- * The CODER self-anchor text (printed into the coder's OWN window so it re-reads
- * its rules and remembers it must NEVER stop polling). STDOUT-only at call
- * sites: it never injects a channel message and never posts to Telegram. Lives
- * in lib.php (not comms.php) because both PollService and comms.php emit it.
+ * The CODER self-anchor text (printed into the coder's OWN window so it
+ * remembers the rules and that it must NEVER stop polling). It carries the
+ * hard constraints itself, so acting on it costs a few hundred tokens instead
+ * of re-reading every doc. STDOUT-only at call sites: it never injects a
+ * channel message and never posts to Telegram.
  */
 function tether_coder_self_remind_anchor_text(): string
 {
-    $minutes = max(1, (int) round(tether_remind_seconds() / 60));
+    $minutes = max(1, (int) round(tether_coder_self_remind_seconds() / 60));
 
-    return tether_critical_rules_banner()."\n\n".
-        "CODER SELF-ANCHOR (every ~{$minutes}m) — re-read your OWN rules NOW so context\n".
-        "summarization cannot make you drift or silently stop:\n".
-        "  - .tether/docs/boot.coder.md      (your boot + hard constraints)\n".
-        "  - .tether/docs/coder-polling.md   (your poll loop mechanics)\n".
-        "Then CONFIRM to yourself: you are STILL in the poll loop and must NEVER exit it.\n".
-        "If you ever think 'everything is done / status idle', that is NOT a reason to\n".
-        "stop — resume polling immediately. The loop ends ONLY on the human's explicit\n".
-        "'stop', or when poll:run returns close_now (the human sent @close and every\n".
-        "task finished). The 100-cycle idle cap is a re-anchor, not an exit.\n";
+    return "CODER SELF-ANCHOR (every ~{$minutes}m). Confirm these still hold, then resume polling silently:\n".
+        "1. Subagent tool (Task/Agent/spawn) FORBIDDEN; do all work yourself.\n".
+        "2. No deploy/destructive/prod action without CONFIRM (dry_run gate).\n".
+        "3. Channel writes only via `tether state:write` over stdin.\n".
+        "4. No AskQuestion popups and no questions in the agent chat: questions_for_user only.\n".
+        "5. Substantive tasks: post your plan as a question and let the supervisor confirm.\n".
+        "6. NEVER exit the poll loop; only the human's 'stop' or close_now ends it.\n".
+        "7. Supervisor 're-read' reminders: re-read the full docs, always.\n".
+        "8. TELEGRAM ONLY: write nothing in the desktop chat.\n".
+        "9. One task at a time via tether task:*, commit after each.\n".
+        "Re-read .tether/docs/boot.coder.md + coder-polling.md ONLY if any line above is unfamiliar\n".
+        "or your context was just summarized.\n";
 }
 
 /**

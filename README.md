@@ -269,6 +269,7 @@ TELEGRAM_SUPERVISOR_BOT_TOKEN=789012:def...  # 2nd @BotFather bot, posts to same
 TETHER_ROLE=coder                  # this window's role: coder (default) | supervisor | coach
 TETHER_GRACE_SECONDS=60            # human-first grace before the supervisor may answer
 TETHER_REMIND_SECONDS=1800         # throttle for the supervisor's "re-read the rules" nudge
+TETHER_CODER_SELF_REMIND_SECONDS=3600  # how often the coder's poll wakes it to re-anchor on the rules
 TETHER_REPORT_SECONDS=300          # report coder progress once a task runs this long, then every this often
 
 # Optional coding-test coach settings (see "Coding test coach" below):

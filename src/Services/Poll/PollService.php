@@ -97,8 +97,8 @@ final class PollService
             if ($heartbeat) {
                 $this->heartbeat();
             }
-            // Periodic self-anchor: every ~TETHER_REMIND_SECONDS, RETURN so the
-            // coder re-reads boot.coder.md and confirms it must keep polling.
+            // Periodic self-anchor: every ~TETHER_CODER_SELF_REMIND_SECONDS, RETURN
+            // with the rules anchor so the coder confirms it must keep polling.
             // Context summarization can make the coder forget it is in the
             // loop, so we force a re-anchor on a throttle even when idle.
             $data = $this->store->read();
