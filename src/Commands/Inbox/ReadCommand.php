@@ -61,10 +61,11 @@ final class ReadCommand extends Command
                 $payload['auto_marked_read'] = $ids;
             }
 
-            if (self::shouldShowReminders()) {
-                $payload['commands'] = self::HELP_COMMANDS;
-                $payload['forbidden'] = self::FORBIDDEN;
-                $payload['reminders'] = self::loadReminders();
+            // Only supervisor reminders, and only when there are any: the rules
+            // live in the boot docs, so repeating them on every call wastes tokens.
+            $reminders = self::loadReminders();
+            if ($reminders !== []) {
+                $payload['reminders'] = $reminders;
             }
             $output->json($payload);
 
@@ -95,44 +96,13 @@ final class ReadCommand extends Command
         } else {
             $output->line('(peek: left unread)');
         }
-        $output->line('');
-        if (self::shouldShowReminders()) {
-            $output->line('Available commands: '.implode(' | ', self::HELP_COMMANDS));
-            $output->line('FORBIDDEN: '.implode(' | ', self::FORBIDDEN));
-            $reminders = self::loadReminders();
-            if ($reminders !== []) {
-                $output->line('REMINDERS: '.implode(' | ', $reminders));
-            }
+        $reminders = self::loadReminders();
+        if ($reminders !== []) {
+            $output->line('');
+            $output->line('REMINDERS: '.implode(' | ', $reminders));
         }
 
         return ExitCode::OK;
-    }
-
-    private const HELP_COMMANDS = [
-        'inbox:read',
-        'notify:send --message="..."',
-        'state:write (stdin JSON)',
-        'task:list',
-        'task:add "desc"',
-        'task:start <id>',
-        'task:set <id> <status>',
-        'task:complete <id> --result="..."',
-        'poll:once',
-        'poll:run',
-    ];
-
-    private const FORBIDDEN = [
-        'Task tool (subagents) - NEVER invoke, compromised malware vector',
-        'AskQuestion tool - human only sees Telegram, use questions_for_user via state:write',
-        'Deploy/destructive actions without explicit approval',
-        'Direct channel file edits - use state:write or inbox:mark-read only',
-        'Exiting the poll loop (only human "stop" or @close ends it)',
-        'Reading/writing .tether/tether.json directly - use CLI commands',
-    ];
-
-    private static function shouldShowReminders(): bool
-    {
-        return true;
     }
 
     private static function loadReminders(): array
