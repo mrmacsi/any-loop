@@ -40,6 +40,10 @@ Note: the repo contains a `.tether -> .` self-symlink so `.tether/...` paths wor
 repo root. Tools that follow symlinks (`find -L`, `grep -R`, `rg -L`, some IDE indexers)
 should exclude `.tether`. On Windows without git symlink support, use the installed layout.
 
+Docker works the same way from the repo root, but always pass `-f .tether/docker-compose.yml`
+(as in the Docker section below). A plain `docker compose` here would mount the repo's parent
+folder instead of the repo.
+
 ## Docker (any OS, recommended on Windows)
 
 No local PHP needed. Requires Docker Desktop (on Windows: WSL 2 backend) and git.

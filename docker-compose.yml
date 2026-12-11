@@ -1,5 +1,7 @@
 # Run from the host project root: docker compose -f .tether/docker-compose.yml ...
 # The project root is mounted at /workspace, so this repo is /workspace/.tether.
+name: tether
+
 x-tether: &tether
   build: .
   volumes:
