@@ -52,9 +52,6 @@ final class Listener
 
         foreach ($updates as $update) {
             $updateId = (int) ($update['update_id'] ?? 0);
-            if ($updateId > $offset) {
-                $offset = $updateId;
-            }
 
             // Poll votes: translate the chosen option back into the lettered
             // answer token and append it as a channel message. Only the coder
@@ -196,9 +193,24 @@ final class Listener
             }
         }
 
-        $this->writeOffset($offset);
+        $this->writeOffset(self::nextOffset($offset, $updates));
 
         return $written;
+    }
+
+    /**
+     * The offset to confirm: the highest update_id in THIS batch, not
+     * max(stored, batch). After a week without updates Telegram restarts
+     * update_id at a random (possibly lower) value; keeping the old higher
+     * offset would re-deliver the same batch on every poll.
+     *
+     * @param  array<int,mixed>  $updates
+     */
+    public static function nextOffset(int $stored, array $updates): int
+    {
+        $ids = array_map(static fn ($u): int => (int) ($u['update_id'] ?? 0), $updates);
+
+        return $ids === [] ? $stored : max($ids);
     }
 
     /**

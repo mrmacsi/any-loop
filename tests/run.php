@@ -410,6 +410,9 @@ check('null redirect matches OS', tether_null_redirect() === (PHP_OS_FAMILY === 
 check('resolve_path: unix absolute kept', tether_resolve_path('/x/y') === '/x/y');
 check('resolve_path: windows drive kept', tether_resolve_path('C:\\x\\y') === 'C:\\x\\y' && tether_resolve_path('D:/x') === 'D:/x');
 check('resolve_path: relative prefixed', tether_resolve_path('a/b') === tether_root().'/a/b');
+check('Listener offset: lower restarted ids are confirmed', \Tether\Services\Telegram\Listener::nextOffset(759042307, [['update_id' => 101610528], ['update_id' => 101610556]]) === 101610556);
+check('Listener offset: empty batch keeps stored', \Tether\Services\Telegram\Listener::nextOffset(42, []) === 42);
+check('Listener offset: normal advance', \Tether\Services\Telegram\Listener::nextOffset(10, [['update_id' => 11], ['update_id' => 12]]) === 12);
 putenv('TETHER_PROJECT_RULES');
 unset($_ENV['TETHER_PROJECT_RULES']);
 check('rule files default to AGENTS.md', (tether_rule_files()['AGENTS.md'] ?? '') === tether_root().'/AGENTS.md');
