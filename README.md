@@ -22,23 +22,21 @@ php .tether/tether system:preflight
 php .tether/tether system:doctor
 ```
 
-On Windows run commands as `php .tether\tether ...`; `start.sh` / `stop.sh` need Git Bash
-or WSL (or use Docker below, no PHP needed).
+Every step is a plain `php` command, so it works the same in PowerShell, cmd, Terminal or
+any other shell. No bash, Git Bash, WSL or symlinks are needed (on Windows `php .tether\tether ...`
+works too). `php .tether/tether system:start` / `system:stop` start and stop the listener.
 
-### Standalone (run from this repo)
+### Working on any-loop itself
 
-Instead of cloning into a host project you can run tether straight from the any-loop repo
-(a committed `.tether -> .` symlink keeps every documented `.tether/...` path working):
+There is one layout: tether lives in a `.tether/` folder inside a project. To develop
+any-loop, clone it that way into any folder (a scratch one is fine) and work inside it:
 
-1. Clone any-loop anywhere.
-2. Create `.env` in the repo root with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
-3. Run `php tether system:preflight` (must exit 0).
-4. Open the agent session in the repo root.
-5. Paste the kickoff line.
+```
+mkdir tether-dev && cd tether-dev
+git clone https://github.com/mrmacsi/any-loop .tether
+```
 
-Note: the repo contains a `.tether -> .` self-symlink so `.tether/...` paths work from the
-repo root. Tools that follow symlinks (`find -L`, `grep -R`, `rg -L`, some IDE indexers)
-should exclude `.tether`. On Windows without git symlink support, use the installed layout.
+Run the agent from `tether-dev` and edit/commit inside `tether-dev/.tether`.
 
 Docker works the same way from the repo root, but always pass `-f .tether/docker-compose.yml`
 (as in the Docker section below). A plain `docker compose` here would mount the repo's parent
@@ -80,7 +78,7 @@ No local PHP needed. Requires Docker Desktop (on Windows: WSL 2 backend) and git
    ```
    Read .tether/docs/boot.coder.md and do exactly what it says. PHP is not installed:
    run every `php .tether/tether <cmd>` as `docker compose -f .tether/docker-compose.yml run --rm tether <cmd>`,
-   and skip `start.sh` (the listener already runs in Docker).
+   and skip `system:start` (the listener already runs in Docker).
    ```
 
 Stop everything with `docker compose -f .tether/docker-compose.yml down`.
@@ -119,7 +117,7 @@ Read .tether/docs/boot.supervisor.md and do exactly what it says.
 ```
 
 That keeps the chat message minimal; the real instructions live in
-`.tether/docs/boot.coder.md` (read rule files → `bash .tether/scripts/start.sh` → read
+`.tether/docs/boot.coder.md` (read rule files → `php .tether/tether system:start` → read
 channel → work tasks via `tether task:*` → poll forever). The old root pointer
 files (`.tether/boot.md`, `.tether/boot.coder.md`, ...) have been removed —
 kickoffs must use the `docs/` paths.
@@ -132,7 +130,7 @@ mode" below for the full behavior.
 
 Notes:
 
-- `start.sh` is idempotent; re-running it never spawns a second listener. It uses
+- `system:start` is idempotent; re-running it never spawns a second listener. It uses
 the container named by `TETHER_APP_CONTAINER` when set, otherwise the host.
 - `REMAINING_TASKS.md` at the repo root is just a pointer to this channel.
 
@@ -188,7 +186,7 @@ First snapshot is tagged `v1`.
 ## Stop / teardown (when you're done)
 
 ```
-bash .tether/scripts/stop.sh
+php .tether/tether system:stop
 ```
 
 Stops the listener in the container and on the host, then verifies it's gone.
@@ -196,7 +194,7 @@ Stops the listener in the container and on the host, then verifies it's gone.
 Lifecycle note: the listener runs **detached** — `docker exec -d` inside the
 `TETHER_APP_CONTAINER` container (or `nohup` on the host when unset). It is **not**
 tied to the agent or a terminal, so **closing/stopping the agent does NOT stop it**. It
-keeps running until you run `stop.sh`, kill the process, or the container stops.
+keeps running until you run `system:stop`, kill the process, or the container stops.
 Manual stop without the script:
 
 ```
@@ -386,7 +384,7 @@ run past the threshold (default 5 min, `TETHER_REPORT_SECONDS`), posts a status
 update (task + elapsed, `git status`, latest reasoning) to Telegram every window
 — outbound only, so it never interrupts the coder.
 
-Only one human listener runs (the coder's `start.sh` singleton); the supervisor
+Only one human listener runs (the coder's `system:start` singleton); the supervisor
 reads `tether.json` directly and never needs its own listener.
 
 ## Coding test coach (optional)
@@ -419,7 +417,7 @@ TETHER_CHANNEL_FILE=.tether/coach_channel.json
 Read .tether/docs/boot.coach.md and do exactly what it says.
 ```
 
-`start.sh` then launches a SECOND listener (only when `TETHER_ROLE=coach` and
+`system:start` then launches a SECOND listener (only when `TETHER_ROLE=coach` and
 both coach credentials are present) on the coach bot, writing to
 `.tether/coach_channel.json` with its own Telegram offset file
 (`.tether/runtime/telegram_offset_coach.txt`) and PID file
@@ -431,7 +429,7 @@ this → press Run → expect this output) that looks like organic, live develop
 and finishes with the full solution. The coach **tests locally and never delegates
 to the coder, and never touches the project repo** (only `/tmp` scratch); it may
 web-search to get the solution right. Stop just the coach with
-`bash .tether/scripts/stop.sh --coach` (leaves the main listener running).
+`php .tether/tether system:stop --coach` (leaves the main listener running).
 
 ### One shared group chat (coder + supervisor + coach together)
 
@@ -499,8 +497,8 @@ Assumptions: PHP 8 CLI with the `curl` extension; repo root is the parent of
   `telegram_offset*.txt`, `rules.fingerprint.json`, poll/checklist/notify
   dedup state, pid files. NEVER hand-edit; scripts recreate what's missing
 - `src/lib.php` — shared helpers (env load, channel IO, tasks, Telegram cURL, image up/download)
-- `scripts/start.sh` — bootstrap: ensure listener up + print tasks/unread (idempotent)
-- `scripts/stop.sh` — teardown: stop listener (container + host) and verify
+- `scripts/start.sh` — thin wrapper for `php .tether/tether system:start` (kept for old setups)
+- `scripts/stop.sh` — thin wrapper for `php .tether/tether system:stop` (kept for old setups)
 - `docs/` — the protocol docs:
   - `boot.coder.md` — the kickoff instructions the CODER reads on start
   - `boot.supervisor.md` — kickoff instructions for the SUPERVISOR window

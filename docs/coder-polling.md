@@ -70,7 +70,7 @@ says." or a longer paste referencing the rule files) means:
 
 1. Read in full: this file,
    your project's rules file (env `TETHER_PROJECT_RULES`, default `AGENTS.md`), `.tether/docs/CODING_RULES.md`.
-2. `bash .tether/scripts/start.sh` (idempotent; starts the Telegram listener if needed,
+2. `php .tether/tether system:start` (idempotent; starts the Telegram listener if needed,
    prints queue + unread).
 3. `php .tether/tether inbox:read --json` - process unread messages in order as
    the prompt (messages are auto-marked read on output; no separate mark-read needed).
@@ -268,9 +268,9 @@ is NOT the command and never arms a close (strict match).
   re-arms.
 - On `close_now` the poll script has ALREADY killed every tether background
   daemon (main + coach Telegram listeners, auto-respond stand-in; container
-  and host) via `.tether/scripts/stop.sh`, so nothing can trigger after the
+  and host) via `system:stop`, so nothing can trigger after the
   loop ends. The payload's `background_stopped` reports the teardown result;
-  if it is `false`, run `bash .tether/scripts/stop.sh` yourself before ending
+  if it is `false`, run `php .tether/tether system:stop` yourself before ending
   the loop. The final notify still works — `notify:send` talks to the
   Telegram HTTP API directly and needs no daemon.
 - On `close_now`: write a final state (`status: done`, cleared fields), send

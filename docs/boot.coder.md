@@ -52,8 +52,8 @@ These override everything else. Violating any one is a protocol failure.
    @close never counts), meaning "finish everything I queued, then end the
    loop"; on `close_now` you send ONE final notify and stop cleanly (the poll
    script already killed the background daemons — listeners + auto-respond —
-   via `scripts/stop.sh`; if the payload says `background_stopped: false`, run
-   `bash .tether/scripts/stop.sh` manually first). The
+   via `system:stop`; if the payload says `background_stopped: false`, run
+   `php .tether/tether system:stop` manually first). The
    100-cycle idle cap is NOT an exit — at the cap you re-read
    `.tether/docs/boot.coder.md` and WAIT. Stopping the loop for any other reason =
    protocol failure.
@@ -76,7 +76,7 @@ These override everything else. Violating any one is a protocol failure.
    sole exception is the Step 0 preflight failure (Telegram unreachable). If
    the host still forces turn-end text, leave it empty or a single `.`.
 
-`start.sh` reprints these every kickoff, and `coder-polling.md` repeats them in
+`system:start` reprints these every kickoff, and `coder-polling.md` repeats them in
 "Things to avoid". They are deliberately redundant so context summarization can
 never bury them.
 
@@ -108,13 +108,13 @@ are relative to the project root — resolve them as `<project_root>/.tether/inb
 
 ## Step 0 — preflight
 
-If `.tether/docs/boot.coder.md` does not exist from your working folder, or `bash .tether/scripts/start.sh` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+If `.tether/docs/boot.coder.md` does not exist from your working folder, or `php .tether/tether system:start` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
 
 1. Read these rule files fully and follow them:
    - `.tether/docs/coder-polling.md`
    - your project's rules file (env `TETHER_PROJECT_RULES`, default `AGENTS.md`; e.g. `CLAUDE.md`, `.cursor/rules/*.mdc`) (authoritative project rules)
    - `.tether/docs/CODING_RULES.md` (universal, language-agnostic coding principles)
-2. Run `bash .tether/scripts/start.sh` (ensures the Telegram listener is up; prints the
+2. Run `php .tether/tether system:start` (ensures the Telegram listener is up; prints the
    task queue + unread messages). It is idempotent — never starts a second listener.
    Optional, once per session: start the admin page in the background and send its link:
    `nohup php .tether/tether admin:serve --notify > .tether/logs/admin.log 2>&1 &`

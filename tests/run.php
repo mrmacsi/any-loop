@@ -24,6 +24,7 @@ require_once dirname(__DIR__).'/src/bootstrap.php';
 use Tether\Console\ExitCode;
 use Tether\Console\Input;
 use Tether\Services\Channel\ChannelStore;
+use Tether\Services\System\Daemons;
 use Tether\Support\DeepMerge;
 
 $failures = [];
@@ -469,6 +470,49 @@ check('tether_root: standalone = tool dir', $rootProbe($pfBase.'/standalone/any-
 check('tether_root: installed = parent of .tether', $rootProbe($pfBase.'/installed/.tether/src/lib.php') === realpath($pfBase.'/installed'));
 check('tether_root: TETHER_ROOT wins', trim((string) shell_exec('TETHER_ROOT='.escapeshellarg($pfBase.'/empty').' '.$bin.' -r '.escapeshellarg('require '.var_export($pfBase.'/installed/.tether/src/lib.php', true).'; echo tether_root();').' 2>/dev/null')) === realpath($pfBase.'/empty'));
 exec('rm -rf '.escapeshellarg($pfBase));
+
+// ── Daemons (cross-platform start/stop) ──────────────────────────────────
+$psRows = [
+    '  101 /usr/bin/php /p/.tether/tether system:listen',
+    '  102 php /p/.tether/tether system:listen --role=coach',
+    '  103 php .tether/tether system:auto-respond --interval=20',
+    '  104 php .tether/tether poll:run',
+    '  105 "C:\\php\\php.exe" "C:\\p\\.tether\\tether" system:listen',
+    '  106 vim notes-about-tether-system:listen.txt',
+    'garbage line',
+];
+check('Daemons: parses pid + command lines', count(Daemons::parseProcessLines($psRows)) === 6);
+
+$calls = [];
+$fakeRunner = static function (string $cmd) use (&$calls, $psRows): array {
+    $calls[] = $cmd;
+
+    return str_starts_with($cmd, 'ps ') || str_starts_with($cmd, 'powershell') ? [0, $psRows] : [0, []];
+};
+$unix = new Daemons('/p/.tether', null, 'Darwin', $fakeRunner);
+check('Daemons: matches listeners + auto-respond, never poll:run', array_keys($unix->hostDaemons()) === [101, 102, 103, 105]);
+check('Daemons: main listeners exclude the coach', array_keys($unix->hostMainListeners()) === [101, 105]);
+check('Daemons: coach listeners only', array_keys($unix->hostCoachListeners()) === [102]);
+check('Daemons: no container configured = not running', $unix->containerRunning() === false);
+check('Daemons: unix spawn uses nohup + append log', str_starts_with($unix->spawnCommand(['system:listen'], '/p/.tether/logs/listen.log'), 'nohup ')
+    && str_contains($unix->spawnCommand(['system:listen'], '/p/.tether/logs/listen.log'), ">> '/p/.tether/logs/listen.log' 2>&1 &"));
+
+$win = new Daemons('C:\\p\\.tether', null, 'Windows', $fakeRunner);
+$winSpawn = $win->spawnCommand(['system:listen', '--role=coach'], 'C:\\My Project\\.tether\\logs\\listen.log');
+$decoded = mb_convert_encoding(base64_decode(substr($winSpawn, strrpos($winSpawn, ' ') + 1)), 'UTF-8', 'UTF-16LE');
+check('Daemons: windows spawn is a hidden Start-Process (no bash)', str_starts_with($winSpawn, 'powershell -NoProfile -NonInteractive -EncodedCommand ')
+    && str_contains($decoded, 'Start-Process -WindowStyle Hidden')
+    && str_contains($decoded, "'system:listen','--role=coach'")
+    && str_contains($decoded, "-RedirectStandardOutput 'C:\\My Project\\.tether\\logs\\listen.log.out'"));
+$calls = [];
+check('Daemons: windows process scan goes through PowerShell', array_keys($win->hostDaemons()) === [101, 102, 103, 105]
+    && str_starts_with($calls[0] ?? '', 'powershell'));
+$calls = [];
+$win->stopOnHost(true);
+check('Daemons: windows stop uses taskkill on the coach pid only', count($calls) === 2 && str_starts_with($calls[1], 'taskkill /PID 102 '));
+
+$withContainer = new Daemons('/p/.tether', 'tether-app', 'Linux', static fn (string $cmd): array => [0, ['other', 'tether-app']]);
+check('Daemons: detects the named running container', $withContainer->containerRunning() === true);
 
 // ── Summary ───────────────────────────────────────────────────────────────
 @unlink($tmpChannel);

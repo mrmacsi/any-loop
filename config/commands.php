@@ -23,6 +23,8 @@ use Tether\Commands\System\ListenCommand;
 use Tether\Commands\System\PreflightCommand;
 use Tether\Commands\System\PurgeCommand;
 use Tether\Commands\System\RelayCommand;
+use Tether\Commands\System\StartCommand;
+use Tether\Commands\System\StopCommand;
 use Tether\Commands\Task\TaskCommand;
 
 return [
@@ -53,6 +55,8 @@ return [
     'system:relay' => [RelayCommand::class],
     'system:doctor' => [DoctorCommand::class],
     'system:preflight' => [PreflightCommand::class],
+    'system:start' => [StartCommand::class],
+    'system:stop' => [StopCommand::class],
     'system:purge' => [PurgeCommand::class],
     'admin:serve' => [ServeCommand::class],
     'admin:set-password' => [SetPasswordCommand::class],

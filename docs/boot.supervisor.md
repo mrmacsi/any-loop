@@ -23,7 +23,7 @@ stand down and let the human/coder handle it.
 
 ## Step 0 — preflight
 
-If `.tether/docs/boot.supervisor.md` does not exist from your working folder, or `bash .tether/scripts/start.sh` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+If `.tether/docs/boot.supervisor.md` does not exist from your working folder, or `php .tether/tether system:start` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
 
 ## Do this now, in order
 

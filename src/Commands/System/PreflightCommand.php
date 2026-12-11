@@ -7,7 +7,7 @@ use Tether\Console\Input;
 use Tether\Console\Output;
 
 /**
- * Pre-start sanity check, run FIRST by scripts/start.sh.
+ * Pre-start sanity check, run FIRST by system:start.
  *
  * Verifies the session can reach Telegram at all before any listener is
  * started: layout (installed vs standalone), `<root>/.tether/tether`, the
@@ -46,7 +46,9 @@ final class PreflightCommand extends Command
         if (! $entryOk) {
             $problems[] = [
                 'problem' => "{$entry} not found",
-                'fix' => 'open the agent session in the project root that contains .tether/ — or in the any-loop repo itself',
+                'fix' => $mode === 'standalone'
+                    ? 'install tether into your project instead: from the project root run `git clone https://github.com/mrmacsi/any-loop .tether` (see README "Install")'
+                    : 'open the agent session in the project root that contains .tether/',
             ];
         }
 

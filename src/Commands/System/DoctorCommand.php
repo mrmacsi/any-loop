@@ -5,6 +5,7 @@ namespace Tether\Commands\System;
 use Tether\Console\Command;
 use Tether\Console\Input;
 use Tether\Console\Output;
+use Tether\Services\System\Daemons;
 use Throwable;
 
 /**
@@ -30,7 +31,7 @@ use Throwable;
  *             1 = unhealthy (something the human relies on is broken).
  *
  * NOTE: read-only. It never calls getUpdates and never restarts anything —
- * run `bash .tether/scripts/start.sh` (idempotent) to (re)start a listener.
+ * run `php .tether/tether system:start` (idempotent) to (re)start a listener.
  */
 final class DoctorCommand extends Command
 {
@@ -51,46 +52,21 @@ final class DoctorCommand extends Command
 
     public function handle(Input $input, Output $output): int
     {
-        $appContainer = getenv('TETHER_APP_CONTAINER') ?: '';
+        $daemons = Daemons::fromEnv();
+        $inContainer = $daemons->containerRunning();
 
-        // Run a shell command and return trimmed stdout (empty on failure).
-        $sh = static function (string $cmd): string {
-            $out = @shell_exec($cmd.' '.tether_null_redirect());
+        // Detect a listener process (container first, host fallback). $coach=false
+        // matches the MAIN (coder) listener and EXCLUDES `--role=coach`;
+        // $coach=true matches only the coach listener. Host detection goes
+        // through Daemons so it works on Windows too.
+        $detectListener = static function (bool $coach) use ($daemons, $inContainer): array {
+            if ($inContainer) {
+                $running = $coach ? $daemons->containerCoachListenerRunning() : $daemons->containerMainListenerRunning();
 
-            return is_string($out) ? trim($out) : '';
-        };
-
-        $containerRunning = static function (string $name) use ($sh): bool {
-            $names = $sh('docker ps --format "{{.Names}}"');
-
-            return $name !== '' && $names !== '' && in_array($name, preg_split('/\R/', $names) ?: [], true);
-        };
-
-        // Detect a listener process. $coach=false matches the MAIN (coder)
-        // listener and EXCLUDES `--role=coach`; $coach=true matches only the
-        // coach listener.
-        $detectListener = static function (bool $coach) use ($sh, $appContainer, $containerRunning): array {
-            if ($containerRunning($appContainer)) {
-                $raw = $sh('docker exec '.escapeshellarg($appContainer)." sh -c \"ps -eo args | grep '[t]ether.*listen.php'\"");
-            } else {
-                $raw = $sh("ps -eo args= | grep '[t]ether.*listen.php'");
-            }
-            if ($raw === '') {
-                return [];
-            }
-            $out = [];
-            foreach (preg_split('/\R/', $raw) ?: [] as $line) {
-                $line = trim($line);
-                if ($line === '') {
-                    continue;
-                }
-                $isCoach = str_contains($line, '--role=coach');
-                if ($coach === $isCoach) {
-                    $out[] = $line;
-                }
+                return $running ? [($coach ? 'coach' : 'coder').' listener (container)'] : [];
             }
 
-            return $out;
+            return array_values($coach ? $daemons->hostCoachListeners() : $daemons->hostMainListeners());
         };
 
         // 1 + 2. Listener processes.
@@ -122,7 +98,11 @@ final class DoctorCommand extends Command
         $lastLog = null;
         $recentErrors = 0;
         if (is_file($logFile)) {
-            $tail = preg_split('/\R/', (string) $sh('tail -n 40 '.escapeshellarg($logFile))) ?: [];
+            // Last 40 lines in PHP (no `tail`, so it works on Windows). Read only
+            // the end of the file so a large log stays cheap.
+            $size = (int) filesize($logFile);
+            $chunk = (string) file_get_contents($logFile, false, null, max(0, $size - 16384));
+            $tail = array_slice(preg_split('/\R/', $chunk) ?: [], -41);
             $tail = array_values(array_filter($tail, static fn ($l): bool => trim((string) $l) !== ''));
             $lastLog = $tail === [] ? null : end($tail);
             foreach ($tail as $l) {
@@ -171,7 +151,7 @@ final class DoctorCommand extends Command
         $output->line('== Tether comms doctor ==');
         $output->line('['.$mark($coderUp).'] Coder listener (consumes messages + poll votes)');
         if (! $coderUp) {
-            $output->line('       -> DOWN. Run: bash .tether/scripts/start.sh   (it (re)starts the coder listener)');
+            $output->line('       -> DOWN. Run: php .tether/tether system:start   (it (re)starts the coder listener)');
         }
         $output->line('['.($coachProcs !== [] ? 'OK ' : '-- ').'] Coach listener'.($coachProcs === [] ? ' (not running / not configured)' : ''));
         $output->line('['.$mark($botOk).'] Coder bot reachable'.($botName ? " (@{$botName})" : '').($botError ? " — {$botError}" : ''));

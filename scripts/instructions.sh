@@ -25,12 +25,12 @@ A) Docker (recommended on Windows, no local PHP needed)
    5. Admin page (localhost only): docker compose -f .tether/docker-compose.yml up -d admin
         then open http://127.0.0.1:8787/
 
-B) Local PHP (macOS, Linux, or Windows with Git Bash/WSL)
+B) Local PHP (macOS, Linux or Windows; any shell, incl. PowerShell)
    Needs: PHP 8.1+ with curl and mbstring, git.
    1. Same clone and .gitignore step as A.
    2. Same .env as A.
    3. php .tether/tether system:doctor
-   4. bash .tether/scripts/start.sh   (Git Bash or WSL on Windows)
+   4. php .tether/tether system:start
 
 Admin page from a phone on the same Wi-Fi (optional)
    Set a token first, then serve on the LAN address:
@@ -38,10 +38,10 @@ Admin page from a phone on the same Wi-Fi (optional)
    Open http://<laptop LAN IP>:8788/ and enter the token.
 
 Waiting for messages without polling
-   bash <path-to-any-loop>/scripts/wait.sh 540
-   Blocks until the channel changes (exit 0), or exits 2 on timeout. Re-run it.
+   php .tether/tether poll:run
+   Blocks until something is actionable (exit 0). Works on every OS.
 
 Windows notes
-   - Use "php .tether\tether ..." in PowerShell, or run the bash scripts in Git Bash.
+   - Every command is plain php: "php .tether\tether ..." in PowerShell or cmd. No bash needed.
    - Keep .env and the admin token out of git and out of chat.
 TXT

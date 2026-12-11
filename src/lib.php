@@ -768,36 +768,44 @@ function tether_mark_loop_closed(): bool
 /**
  * Kill every tether background daemon (main + coach Telegram listeners and the
  * auto-respond stand-in supervisor, in the app container and on the host) so
- * nothing can fire after the loop closes for @close. Delegates to
- * scripts/stop.sh, which owns the container/host process matching. The script
- * path is overridable via TETHER_STOP_SCRIPT so tests can stub it. The final
- * goodbye notify still works afterwards: notify:send talks to the Telegram
- * HTTP API directly and does not need any daemon.
+ * nothing can fire after the loop closes for @close. Runs in-process through
+ * Daemons (the same code as `system:stop`), so it works on Windows without
+ * bash. TETHER_STOP_SCRIPT swaps in a bash script instead, so tests can stub
+ * it. The final goodbye notify still works afterwards: notify:send talks to
+ * the Telegram HTTP API directly and does not need any daemon.
  *
- * Returns true when the teardown script ran and exited 0.
+ * Returns true when nothing is left running (or the stub script exited 0).
  */
 function tether_stop_background_processes(): bool
 {
     $custom = tether_env('TETHER_STOP_SCRIPT');
-    $script = $custom !== null ? tether_resolve_path($custom) : tether_dir().'/scripts/stop.sh';
     // Log without echoing: the poll commands' stdout is a single-JSON contract.
-    if (! is_file($script)) {
-        tether_log('@close teardown skipped: stop script missing ('.$script.')', false);
+    if ($custom !== null) {
+        $script = tether_resolve_path($custom);
+        if (! is_file($script)) {
+            tether_log('@close teardown skipped: stop script missing ('.$script.')', false);
 
-        return false;
+            return false;
+        }
+        exec('bash '.escapeshellarg($script).' 2>&1', $output, $code);
+        tether_log('@close teardown '.($code === 0 ? 'ok' : 'exit '.$code).': '
+            .implode(' | ', array_slice(array_map('trim', $output), 0, 12)), false);
+
+        return $code === 0;
     }
 
-    if (PHP_OS_FAMILY === 'Windows' && ! trim((string) @shell_exec('where bash '.tether_null_redirect()))) {
-        tether_log('@close teardown skipped: bash not available on Windows', false);
-
-        return false;
+    $daemons = \Tether\Services\System\Daemons::fromEnv();
+    if ($daemons->containerRunning()) {
+        $daemons->stopInContainer();
     }
+    $stopped = $daemons->stopOnHost();
+    usleep(300_000);
+    $left = $daemons->hostDaemons();
+    tether_log('@close teardown '.($left === [] ? 'ok' : 'incomplete').': stopped '
+        .($stopped === [] ? 'none' : 'PID '.implode(', ', $stopped))
+        .($left === [] ? '' : '; still running PID '.implode(', ', array_keys($left))), false);
 
-    exec('bash '.escapeshellarg($script).' 2>&1', $output, $code);
-    tether_log('@close teardown '.($code === 0 ? 'ok' : 'exit '.$code).': '
-        .implode(' | ', array_slice(array_map('trim', $output), 0, 12)), false);
-
-    return $code === 0;
+    return $left === [];
 }
 
 /**

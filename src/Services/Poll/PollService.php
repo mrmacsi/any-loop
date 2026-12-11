@@ -26,9 +26,9 @@ use Tether\Services\Channel\ChannelStore;
  *   notify and END the loop. This is the ONLY sanctioned self-termination
  *   besides an explicit "stop". On close the service has ALREADY killed the
  *   tether background daemons (Telegram listeners + auto-respond, container
- *   and host) via scripts/stop.sh so nothing triggers after close;
+ *   and host) via system:stop's logic so nothing triggers after close;
  *   `background_stopped` reports whether that teardown succeeded (false =
- *   run `bash .tether/scripts/stop.sh` manually before ending the loop).
+ *   run `php .tether/tether system:stop` manually before ending the loop).
  */
 final class PollService
 {
