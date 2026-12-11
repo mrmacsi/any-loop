@@ -119,12 +119,16 @@ the container named by `TETHER_APP_CONTAINER` when set, otherwise the host.
 ## Admin page (edit prompts / channel JSON)
 
 ```
-php .tether/tether admin:serve [--host=127.0.0.1] [--port=8787]   # http://127.0.0.1:8787/ (loopback Host header only)
+php .tether/tether admin:serve [--host=127.0.0.1] [--port=8787] [--notify]   # http://127.0.0.1:8787/ (loopback Host header only)
 ```
 
 Lists and edits `docs/*.md`, `docs/*.json` and the live `tether.json` (JSON is
-validated before saving; saves need the per-run CSRF token; set
-`TETHER_ADMIN_TOKEN` to additionally require a token).
+validated before saving; saves need the per-run CSRF token). `--notify` sends the
+link to Telegram once at startup (a Telegram failure only logs a warning).
+
+`TETHER_ADMIN_TOKEN` (optional shared secret in `.env`): when set, the page shows a
+token box and every API call requires it; when unset the page is open to anyone on
+this machine only (bound to 127.0.0.1).
 
 ## Purge chat (delete messages)
 

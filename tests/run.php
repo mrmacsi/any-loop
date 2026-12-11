@@ -403,6 +403,8 @@ unlink($adminRoot.'/secret.txt');
 rmdir($adminRoot.'/docs');
 rmdir($adminRoot);
 
+check('admin:serve usage lists --notify', str_contains((new \Tether\Commands\Admin\ServeCommand())->usage(), '--notify'));
+
 // ── Portability helpers ──────────────────────────────────────────────────
 check('null redirect matches OS', tether_null_redirect() === (PHP_OS_FAMILY === 'Windows' ? '2>NUL' : '2>/dev/null'));
 check('resolve_path: unix absolute kept', tether_resolve_path('/x/y') === '/x/y');

@@ -103,6 +103,10 @@ are relative to the project root — resolve them as `<project_root>/.tether/inb
    - `.tether/docs/CODING_RULES.md` (universal, language-agnostic coding principles)
 2. Run `bash .tether/scripts/start.sh` (ensures the Telegram listener is up; prints the
    task queue + unread messages). It is idempotent — never starts a second listener.
+   Optional, once per session: start the admin page in the background and send its link:
+   `nohup php .tether/tether admin:serve --notify > .tether/logs/admin.log 2>&1 &`
+   (Docker users: `docker compose -f .tether/docker-compose.yml up -d admin`). If it is
+   already running the port is in use and `admin:serve` just exits — that is fine.
 3. Run `php .tether/tether inbox:read --json` to fetch all unread messages.
    Process them in order (treat them as the new prompt). Messages are auto-marked
    read on output; no separate mark-read step needed.

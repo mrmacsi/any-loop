@@ -54,14 +54,14 @@ if ($api !== null) {
 <h1>any-loop admin</h1>
 <p>
   <select id="file"></select>
-  <input id="tok" placeholder="admin token (if set)" type="password">
+  <?php if ($adminToken !== ''): ?><input id="tok" placeholder="admin token (TETHER_ADMIN_TOKEN)" type="password"><?php endif; ?>
   <button id="save">Save</button> <span id="msg"></span>
 </p>
 <textarea id="text" spellcheck="false"></textarea>
 <script>
 const csrf = <?= json_encode($csrf) ?>;
 const $ = id => document.getElementById(id);
-const hdr = () => ({'X-Admin-Token': $('tok').value, 'X-CSRF-Token': csrf});
+const hdr = () => ({'X-Admin-Token': ($('tok')?.value ?? ''), 'X-CSRF-Token': csrf});
 const say = t => $('msg').textContent = t;
 async function api(q, opts = {}) {
   const r = await fetch('?api=' + q, {...opts, headers: hdr()});
@@ -80,7 +80,7 @@ async function init() {
   } catch (e) { say(e.message); }
 }
 $('file').onchange = load;
-$('tok').onchange = () => { $('file').length = 0; init(); };
+if ($('tok')) $('tok').onchange = () => { $('file').length = 0; init(); };
 $('save').onclick = async () => {
   try {
     await api('save', {method: 'POST', body: JSON.stringify({file: $('file').value, content: $('text').value})});
