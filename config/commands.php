@@ -7,6 +7,7 @@
  */
 
 use Tether\Commands\Admin\ServeCommand;
+use Tether\Commands\Admin\SetPasswordCommand;
 use Tether\Commands\Human\MessageCommand;
 use Tether\Commands\Inbox\MarkReadCommand;
 use Tether\Commands\Inbox\ReadCommand;
@@ -52,5 +53,6 @@ return [
     'system:doctor' => [DoctorCommand::class],
     'system:purge' => [PurgeCommand::class],
     'admin:serve' => [ServeCommand::class],
+    'admin:set-password' => [SetPasswordCommand::class],
     'system:auto-respond' => [AutoRespondCommand::class],
 ];

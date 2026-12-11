@@ -413,6 +413,22 @@ check('resolve_path: relative prefixed', tether_resolve_path('a/b') === tether_r
 check('Listener offset: lower restarted ids are confirmed', \Tether\Services\Telegram\Listener::nextOffset(759042307, [['update_id' => 101610528], ['update_id' => 101610556]]) === 101610556);
 check('Listener offset: empty batch keeps stored', \Tether\Services\Telegram\Listener::nextOffset(42, []) === 42);
 check('Listener offset: normal advance', \Tether\Services\Telegram\Listener::nextOffset(10, [['update_id' => 11], ['update_id' => 12]]) === 12);
+
+// admin:set-password writes a hashed login into an isolated TETHER_DIR.
+$pwDir = sys_get_temp_dir().'/tether-pw-'.getmypid();
+@mkdir($pwDir, 0775, true);
+$pwEnv = 'TETHER_DIR='.escapeshellarg($pwDir).' TETHER_NO_TELEGRAM=1 ';
+exec("printf '%s\\n' 'secret-pass-1' | {$pwEnv}{$bin} {$tether} admin:set-password alice 2>&1", $pwOut, $pwCode);
+$pwCreds = json_decode((string) @file_get_contents($pwDir.'/runtime/admin-credentials.json'), true);
+check('admin:set-password writes hashed login', $pwCode === ExitCode::OK && ($pwCreds['user'] ?? null) === 'alice'
+    && password_verify('secret-pass-1', (string) ($pwCreds['hash'] ?? '')));
+exec("printf '%s\\n' 'short' | {$pwEnv}{$bin} {$tether} admin:set-password alice 2>&1", $pwOut2, $pwCode2);
+check('admin:set-password rejects short password', $pwCode2 === ExitCode::ERROR);
+exec("printf '' | {$pwEnv}{$bin} {$tether} admin:set-password 2>&1", $pwOut3, $pwCode3);
+check('admin:set-password needs a username', $pwCode3 === ExitCode::ERROR);
+@unlink($pwDir.'/runtime/admin-credentials.json');
+@rmdir($pwDir.'/runtime');
+@rmdir($pwDir);
 putenv('TETHER_PROJECT_RULES');
 unset($_ENV['TETHER_PROJECT_RULES']);
 check('rule files default to AGENTS.md', (tether_rule_files()['AGENTS.md'] ?? '') === tether_root().'/AGENTS.md');

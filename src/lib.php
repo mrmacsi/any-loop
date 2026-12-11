@@ -91,6 +91,11 @@ function tether_inbox_dir(): string
  * (tether.json, coach_channel.json) deliberately stay at the folder root -
  * they are the interface, not internal state.
  */
+function tether_admin_credentials_file(): string
+{
+    return tether_runtime_dir().'/admin-credentials.json';
+}
+
 function tether_runtime_dir(): string
 {
     $dir = tether_dir().'/runtime';

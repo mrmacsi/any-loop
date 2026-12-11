@@ -126,9 +126,11 @@ Lists and edits `docs/*.md`, `docs/*.json` and the live `tether.json` (JSON is
 validated before saving; saves need the per-run CSRF token). `--notify` sends the
 link to Telegram once at startup (a Telegram failure only logs a warning).
 
-`TETHER_ADMIN_TOKEN` (optional shared secret in `.env`): when set, the page shows a
-token box and every API call requires it; when unset the page is open to anyone on
-this machine only (bound to 127.0.0.1).
+Login (optional on this machine, required for LAN/phone access with
+`TETHER_ADMIN_LAN=1`): run `php .tether/tether admin:set-password <username>` and
+type the password (min 8 chars; stored hashed in `runtime/admin-credentials.json`).
+Once set, the page asks for it on every new session. Without it the page only
+answers on 127.0.0.1.
 
 ## Purge chat (delete messages)
 
