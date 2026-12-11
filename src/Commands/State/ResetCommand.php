@@ -2,7 +2,6 @@
 
 namespace Tether\Commands\State;
 
-use stdClass;
 use Tether\Console\Command;
 use Tether\Console\ExitCode;
 use Tether\Console\Input;
@@ -41,23 +40,9 @@ final class ResetCommand extends Command
         $keepUserComms = $input->hasFlag('keep-user-comms');
 
         // Fresh clean-slate channel from the current state, honouring the
-        // --keep-* flags. Empty agents default to {"supervisor":{}, "coder":{}}
-        // (stdClass objects, not arrays) so json_encode emits {} — exactly the
-        // shape the supervisor already maintains.
+        // --keep-* flags.
         $build = static function (array $current) use ($keepAgents, $keepTasks, $keepUserComms): array {
-            $fresh = [
-                'status' => 'working',
-                'agent_reasoning' => [],
-                'questions_for_user' => [],
-                'next_actions' => [],
-                'dry_run' => ['required' => false, 'commands' => [], 'impact' => ''],
-                'user_communications' => [],
-                'tasks' => [],
-                'agents' => [
-                    'supervisor' => new stdClass,
-                    'coder' => new stdClass,
-                ],
-            ];
+            $fresh = tether_initial_channel('working');
 
             if ($keepAgents && isset($current['agents'])) {
                 $fresh['agents'] = $current['agents'];

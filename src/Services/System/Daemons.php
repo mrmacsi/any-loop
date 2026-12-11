@@ -10,8 +10,11 @@ namespace Tether\Services\System;
  */
 final class Daemons
 {
-    /** A tether entry script followed by a daemon subcommand, quoted or not. */
-    private const DAEMON_REGEX = '/tether["\']?\s+system:(listen|auto-respond)\b/';
+    /**
+     * The tether entry script (quoted or bare, captured) followed by a daemon
+     * subcommand. Never matches poll:run.
+     */
+    private const DAEMON_REGEX = '/(?:"([^"]*tether)"|\'([^\']*tether)\'|(\S*tether))\s+system:(listen|auto-respond)\b/';
 
     private const LISTEN_REGEX = '/tether["\']?\s+system:listen\b/';
 
@@ -65,12 +68,38 @@ final class Daemons
     {
         $found = [];
         foreach ($this->processList() as $pid => $args) {
-            if ($pid !== getmypid() && preg_match(self::DAEMON_REGEX, $args) === 1) {
+            if ($pid !== getmypid() && preg_match(self::DAEMON_REGEX, $args, $m) === 1 && $this->belongsHere($m[1] ?: ($m[2] ?: $m[3]))) {
                 $found[$pid] = $args;
             }
         }
 
         return $found;
+    }
+
+    /** Absolute path of this install's CLI entry script. */
+    public function entryPath(): string
+    {
+        $dir = realpath($this->toolDir) ?: $this->toolDir;
+
+        return rtrim($dir, '/\\').($this->isWindows() ? '\\' : '/').'tether';
+    }
+
+    /**
+     * Whether a daemon's entry script is this install's, so another project's
+     * listener on the same machine is never mistaken for ours or stopped. A
+     * relative entry (`php .tether/tether ...`) cannot be tied to a project, so
+     * it counts as ours, as it always did.
+     */
+    private function belongsHere(string $entry): bool
+    {
+        $absolute = str_starts_with($entry, '/') || str_starts_with($entry, '\\') || preg_match('#^[A-Za-z]:[\\\\/]#', $entry) === 1;
+        if (! $absolute) {
+            return true;
+        }
+
+        return $this->isWindows()
+            ? strcasecmp(str_replace('/', '\\', $entry), $this->entryPath()) === 0
+            : $entry === $this->entryPath();
     }
 
     /** @return array<int, string> main (non-coach) listeners */
@@ -133,7 +162,7 @@ final class Daemons
      */
     public function spawnCommand(array $args, string $log): string
     {
-        $entry = $this->toolDir.DIRECTORY_SEPARATOR.'tether';
+        $entry = $this->entryPath();
         if (! $this->isWindows()) {
             $argv = implode(' ', array_map('escapeshellarg', [PHP_BINARY, $entry, ...$args]));
 

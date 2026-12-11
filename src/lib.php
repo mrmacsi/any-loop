@@ -77,6 +77,28 @@ function tether_channel(): string
 }
 
 /**
+ * A clean channel document. Used to create the channel on first start (a fresh
+ * install ships without tether.json) and by state:reset. Empty agents are
+ * stdClass so json_encode emits {}.
+ */
+function tether_initial_channel(string $status = 'idle'): array
+{
+    return [
+        'status' => $status,
+        'agent_reasoning' => [],
+        'questions_for_user' => [],
+        'next_actions' => [],
+        'dry_run' => ['required' => false, 'commands' => [], 'impact' => ''],
+        'user_communications' => [],
+        'tasks' => [],
+        'agents' => [
+            'supervisor' => new stdClass,
+            'coder' => new stdClass,
+        ],
+    ];
+}
+
+/**
  * The Telegram getUpdates offset file. A second concurrent listener (the coach
  * bot) MUST use its own offset file via TETHER_OFFSET_FILE so the two listeners
  * never clobber each other's last-seen update id; unset keeps the default.

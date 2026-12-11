@@ -49,6 +49,11 @@ final class StartCommand extends Command
             }
         }
 
+        // A fresh install ships without a channel file; create a clean one.
+        if (! is_file(tether_channel())) {
+            $this->seedChannel(tether_channel(), $output);
+        }
+
         $output->line('== Tether bootstrap ==');
         $output->line('');
         $output->line('== HARD CONSTRAINTS (non-negotiable) ==');
@@ -119,7 +124,7 @@ final class StartCommand extends Command
 
                 return true;
             }
-            $this->seedCoachChannel($channel ?? $toolDir.'/coach_channel.json', $output);
+            $this->seedChannel($channel ?? $toolDir.'/coach_channel.json', $output);
             $env = [
                 'TETHER_CHANNEL_FILE' => $channel ?? '.tether/coach_channel.json',
                 'TETHER_OFFSET_FILE' => $offset ?? '.tether/runtime/telegram_offset_coach.txt',
@@ -134,7 +139,7 @@ final class StartCommand extends Command
             return true;
         }
         $channel ??= $toolDir.'/coach_channel.json';
-        $this->seedCoachChannel($channel, $output);
+        $this->seedChannel($channel, $output);
         $env = [
             'TETHER_CHANNEL_FILE' => $channel,
             'TETHER_OFFSET_FILE' => $offset ?? $toolDir.'/runtime/telegram_offset_coach.txt',
@@ -154,19 +159,14 @@ final class StartCommand extends Command
             && tether_env('TELEGRAM_COACH_CHAT_ID') !== null;
     }
 
-    private function seedCoachChannel(string $file, Output $output): void
+    private function seedChannel(string $file, Output $output): void
     {
         $file = tether_resolve_path($file);
         if (is_file($file)) {
             return;
         }
-        $seed = [
-            'status' => 'idle', 'agent_reasoning' => [], 'questions_for_user' => [], 'next_actions' => [],
-            'dry_run' => ['required' => false, 'commands' => [], 'impact' => ''],
-            'tasks' => [], 'user_communications' => [], 'agents' => (object) [],
-        ];
-        file_put_contents($file, json_encode($seed).PHP_EOL);
-        $output->line("Coach: seeded channel file ({$file}).");
+        file_put_contents($file, json_encode(tether_initial_channel(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL);
+        $output->line("Channel: created {$file}.");
     }
 
     private function report(bool $ok, string $success, Output $output): bool
