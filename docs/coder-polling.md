@@ -198,7 +198,14 @@ task is complete:
 
 ## How to poll
 
-**Primary method:** use `php .tether/tether poll:once` via Shell with
+**Preferred when the host supports it:** if your host can run a shell command
+in the background and wake you when it exits (e.g. Claude Code
+`run_in_background`), run `php .tether/tether poll:run` that way and wait for
+the exit notification. It owns the whole cadence internally and wakes you only
+when something is actionable, so idle cycles cost no agent turns or tokens.
+Re-launch it after every action.
+
+**Primary method otherwise:** use `php .tether/tether poll:once` via Shell with
 `block_until_ms` set to the recommended wait time (from `next_wait_ms` in its
 output). This runs a single poll cycle and returns immediately with status:
 
@@ -239,8 +246,8 @@ it owns the full cadence internally and returns only when actionable. Or use
 - If the channel does not parse (user mid-edit): wait 30 s, re-read; still
   broken = keep last known-good state and surface the error. Exact-match
   control texts `CONFIRM`, `ABORT`, `yes`, `no` are always complete.
-- Print a one-line `Coder cycle <N> - still polling.` heartbeat per cycle.
-  the poll loop stamps `agents.coder.last_seen` for you.
+- No heartbeat lines in the agent chat: the poll loop stamps
+  `agents.coder.last_seen`, which is the heartbeat.
 - **Always re-enter the loop after every action** - after completions, commits,
   question writes, everything.
 
@@ -333,6 +340,10 @@ Typical tools: `browser_navigate`, `browser_snapshot`,
 
 ## Response style
 
+- Agent chat (desktop): write NOTHING between or after tool calls - no
+  heartbeats, recaps, summaries, closing messages or narration. Everything the
+  human needs goes through `notify:send`. If the host forces a turn-end
+  summary, one short line. Chat text costs tokens and nobody reads it.
 - Extremely concise; arrays max 3-5 items; bullets over prose.
 - Telegram questions: multiple-choice ALWAYS goes in the question's `options`
   array (becomes an interactive Telegram poll, one tap to answer). Lettered

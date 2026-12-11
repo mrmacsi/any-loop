@@ -66,6 +66,13 @@ These override everything else. Violating any one is a protocol failure.
    reason to skip. Mark the reminder read ONLY after you have re-read the files
    and confirmed your current plan still matches them. Dismissing a supervisor
    reminder without re-reading is a protocol failure.
+9. **Desktop chat stays SILENT.** The human reads Telegram, not the agent chat,
+   and every word written there costs tokens. Between tool calls write NOTHING:
+   no heartbeat or "still polling" lines, no recaps, no summaries, no closing
+   messages, no "next I will..." narration, no restating what Telegram got.
+   Results, answers and questions go ONLY through `notify:send`. The one
+   exception is the Step 0 preflight failure. If the host forces a turn-end
+   summary, make it one short line.
 
 `start.sh` reprints these every kickoff, and `coder-polling.md` repeats them in
 "Things to avoid". They are deliberately redundant so context summarization can
@@ -121,15 +128,18 @@ If `.tether/docs/boot.coder.md` does not exist from your working folder, or `bas
    message (`feat:`/`fix:`/`update:`/etc., plain text, no trailers) before
    starting the next task. See "Commit after every task" in
    `.tether/docs/coder-polling.md`.
-5. Start the tiered poll loop using `php .tether/tether poll:once` as the primary
-   method (see "How to poll" in coder-polling.md). Use Await with the returned
-   `next_wait_ms` between cycles. **Never stop polling** (until told, or the
+5. Start the tiered poll loop (see "How to poll" in coder-polling.md). If your
+   host can run a shell command in the background and wake you when it exits
+   (e.g. Claude Code `run_in_background`), run `php .tether/tether poll:run`
+   that way: it waits internally and wakes you only when something is
+   actionable, so idle cycles cost no tokens. Otherwise use
+   `php .tether/tether poll:once` with Await on the returned `next_wait_ms`. **Never stop polling** (until told, or the
    100-cycle idle cap: 30s each for the first 20 cycles, then 60s each through
    cycle 100). Polling is critical. `poll:once` may return with `self_remind: true`
    (no unread message) ~every 30 min — when it does, re-read
    `.tether/docs/boot.coder.md` + `.tether/docs/coder-polling.md`, confirm you are
-   still looping, then resume. Print a one-line `Coder cycle <N> — still polling.`
-   heartbeat in your transcript each cycle so drift is visible.
+   still looping, then resume silently. Do NOT print heartbeat lines in the
+   chat: the poll loop stamps `agents.coder.last_seen`, which is the heartbeat.
 
 Notify rule: send **exactly one** `php .tether/tether notify:send` per cycle,
 **after** the final channel write. Never send preview/intermediate Telegram
@@ -158,5 +168,5 @@ with no poll. Keep the question text short (poll cap: 300 chars).
 ## Output and channel rule (human directive 101610573/101610574)
 
 - Telegram carries everything the human needs: answers, results, questions. Use `notify:send` for those.
-- Keep the desktop session output minimal: no step-by-step narration, no long thinking logs.
+- Desktop session output: none. See hard constraint 9 (no heartbeats, recaps, summaries or closing messages in the agent chat).
 - Never send thinking, step lists or tool output to Telegram. Only the answer or result.
