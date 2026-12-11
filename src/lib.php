@@ -99,6 +99,26 @@ function tether_initial_channel(string $status = 'idle'): array
 }
 
 /**
+ * Create a clean channel file at $file (default: this window's channel) when
+ * none exists yet. A fresh install ships without one, and both entry points of
+ * a new install (system:start natively, the listener in Docker) call this.
+ * Returns true only when it created the file.
+ */
+function tether_ensure_channel(?string $file = null): bool
+{
+    $file = $file !== null ? tether_resolve_path($file) : tether_channel();
+    if (is_file($file)) {
+        return false;
+    }
+    $dir = dirname($file);
+    if (! is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+
+    return file_put_contents($file, json_encode(tether_initial_channel(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL, LOCK_EX) !== false;
+}
+
+/**
  * The Telegram getUpdates offset file. A second concurrent listener (the coach
  * bot) MUST use its own offset file via TETHER_OFFSET_FILE so the two listeners
  * never clobber each other's last-seen update id; unset keeps the default.

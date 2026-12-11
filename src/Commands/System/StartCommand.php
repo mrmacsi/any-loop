@@ -50,8 +50,8 @@ final class StartCommand extends Command
         }
 
         // A fresh install ships without a channel file; create a clean one.
-        if (! is_file(tether_channel())) {
-            $this->seedChannel(tether_channel(), $output);
+        if (tether_ensure_channel()) {
+            $output->line('Channel: created '.tether_channel().'.');
         }
 
         $output->line('== Tether bootstrap ==');
@@ -163,12 +163,9 @@ final class StartCommand extends Command
 
     private function seedChannel(string $file, Output $output): void
     {
-        $file = tether_resolve_path($file);
-        if (is_file($file)) {
-            return;
+        if (tether_ensure_channel($file)) {
+            $output->line('Coach: seeded channel file ('.tether_resolve_path($file).').');
         }
-        file_put_contents($file, json_encode(tether_initial_channel(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL);
-        $output->line("Channel: created {$file}.");
     }
 
     private function report(bool $ok, string $success, Output $output): bool

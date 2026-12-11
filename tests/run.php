@@ -475,6 +475,13 @@ check('tether_root: installed = parent of .tether', $rootProbe($pfBase.'/install
 check('tether_root: TETHER_ROOT wins', trim((string) shell_exec('TETHER_ROOT='.escapeshellarg($pfBase.'/empty').' '.$bin.' -r '.escapeshellarg('require '.var_export($pfBase.'/installed/.tether/src/lib.php', true).'; echo tether_root();').' 2>/dev/null')) === realpath($pfBase.'/empty'));
 exec('rm -rf '.escapeshellarg($pfBase));
 
+// ── Fresh install: channel is created on first start/listen ─────────────
+$freshChannel = sys_get_temp_dir().'/tether-fresh-'.getmypid().'/tether.json';
+check('ensure_channel: creates a missing channel', tether_ensure_channel($freshChannel) === true
+    && (json_decode((string) file_get_contents($freshChannel), true)['status'] ?? null) === 'idle');
+check('ensure_channel: leaves an existing channel alone', tether_ensure_channel($freshChannel) === false);
+exec('rm -rf '.escapeshellarg(dirname($freshChannel)));
+
 // ── Coder self-remind cadence ────────────────────────────────────────────
 check('Self-remind: coder default is 60 min', tether_coder_self_remind_seconds() === 3600);
 putenv('TETHER_CODER_SELF_REMIND_SECONDS=120');

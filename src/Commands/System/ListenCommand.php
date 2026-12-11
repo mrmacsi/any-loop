@@ -49,6 +49,9 @@ final class ListenCommand extends Command
             return ExitCode::ERROR;
         }
 
+        if (tether_ensure_channel()) {
+            tether_log('Created a clean channel file: '.tether_channel());
+        }
         tether_log("Listening for Telegram messages (chat {$chatId}, role {$role}). Channel: ".tether_channel());
 
         $listener = new Listener($token, $chatId, $role);
