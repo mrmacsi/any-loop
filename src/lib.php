@@ -16,9 +16,17 @@ if (is_file($tetherAutoload)) {
     require_once $tetherAutoload;
 }
 
-/** The .tether folder (this file lives in .tether/src/). */
+/**
+ * The tether state folder. Defaults to the folder this file lives in; set
+ * TETHER_DIR to point the admin and CLI at another project's .tether folder.
+ */
 function tether_dir(): string
 {
+    $override = tether_env('TETHER_DIR');
+    if ($override !== null && $override !== '') {
+        return rtrim($override, '/');
+    }
+
     return dirname(__DIR__);
 }
 
