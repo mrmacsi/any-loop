@@ -18,12 +18,12 @@ final class ReadCommand extends Command
 
     public function description(): string
     {
-        return 'Print unread messages (exit 2 = none). --json for structured output, --all for the full channel.';
+        return 'Print unread messages (exit 2 = none). --json for structured output, --all for the full channel, --peek to leave them unread.';
     }
 
     public function usage(): string
     {
-        return 'php .tether/tether inbox:read [--json|--all]';
+        return 'php .tether/tether inbox:read [--json|--all] [--peek]';
     }
 
     public function handle(Input $input, Output $output): int
@@ -43,6 +43,9 @@ final class ReadCommand extends Command
         }
 
         $unread = $store->unreadMessages($data);
+        // --peek shows unread without consuming it (system:start uses it so the
+        // agent's own inbox:read in the next boot step still sees the messages).
+        $consume = ! $input->hasFlag('peek');
 
         if ($input->hasFlag('json')) {
             $payload = [
@@ -51,7 +54,7 @@ final class ReadCommand extends Command
                 'messages' => $unread,
             ];
 
-            if ($unread !== []) {
+            if ($unread !== [] && $consume) {
                 $ids = array_column($unread, 'id');
                 $store->markRead($ids);
                 tether_prune_read(-1);
@@ -84,10 +87,14 @@ final class ReadCommand extends Command
             $ids[] = $message['id'];
         }
 
-        $store->markRead($ids);
-        tether_prune_read(-1);
         $output->line('');
-        $output->line('(auto-marked read: '.implode(', ', $ids).')');
+        if ($consume) {
+            $store->markRead($ids);
+            tether_prune_read(-1);
+            $output->line('(auto-marked read: '.implode(', ', $ids).')');
+        } else {
+            $output->line('(peek: left unread)');
+        }
         $output->line('');
         if (self::shouldShowReminders()) {
             $output->line('Available commands: '.implode(' | ', self::HELP_COMMANDS));

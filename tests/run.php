@@ -131,6 +131,10 @@ check('human:message: telegram-identical shape', count($injected) === 1
     && $injected[0]['read'] === false
     && ($injected[0]['author'] ?? null) === 'human'
     && isset($injected[0]['received_at']));
+exec($env.$bin.' '.$tether.' inbox:read --peek 2>/dev/null', $peekLines, $peekCode);
+check('inbox:read --peek: shows unread, leaves it unread', $peekCode === ExitCode::OK
+    && str_contains(implode("\n", $peekLines), 'hello from the terminal')
+    && count($store->unreadMessages()) === 1);
 exec($env.$bin.' '.$tether.' inbox:read --json 2>/dev/null', $pickupLines, $pickupCode);
 $pickup = json_decode(implode("\n", $pickupLines), true);
 check('human:message: picked up by inbox:read', $pickupCode === ExitCode::OK

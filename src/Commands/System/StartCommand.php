@@ -77,7 +77,7 @@ final class StartCommand extends Command
         $kernel->run(['task:list']);
         $output->line('');
         $output->line('== Unread messages ==');
-        $kernel->run(['inbox:read']);
+        $kernel->run(['inbox:read', '--peek']);
         $output->line('');
         $output->line('Ready. Begin the poll loop per .tether/docs/coder-polling.md (never stop polling).');
 
@@ -103,7 +103,9 @@ final class StartCommand extends Command
         }
 
         return $this->report(
-            $daemons->spawnOnHost(['system:listen'], $toolDir.'/logs/listen.log'),
+            // The listener writes listen.log itself (tether_log); its raw stdout
+            // and stderr go elsewhere so every line is not logged twice.
+            $daemons->spawnOnHost(['system:listen'], $toolDir.'/logs/listen.out.log'),
             'Listener: started on host.',
             $output,
         );

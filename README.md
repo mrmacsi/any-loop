@@ -311,8 +311,8 @@ framework.
 ## Commands (run from repo root)
 
 ```bash
-# Start the listener (Telegram -> .tether.json user_communications)
-nohup php .tether/tether system:listen >> .tether/logs/listen.log 2>&1 &
+# Start the listener in the background (Telegram -> tether.json user_communications)
+php .tether/tether system:start
 
 # Single test batch
 php .tether/tether system:listen --once
@@ -554,7 +554,7 @@ Assumptions: PHP 8 CLI with the `curl` extension; repo root is the parent of
   - `channel-schema.json` — annotated schema of `tether.json` (read on demand, not kept in context)
   - `CODING_RULES.md` — universal code-quality principles (read on kickoff by all roles)
 - `inbox/` — downloaded inbound images (`<update_id>.<ext>`); agent reads these to analyze
-- `logs/` — daemon output (`listen.log`, `answer.daemon.log`, `listen-coach.log`)
+- `logs/` — daemon output (`listen.log`, `listen.out.log` raw stdout/stderr, `answer.daemon.log`, `listen-coach.log`)
 
 ## Images
 
