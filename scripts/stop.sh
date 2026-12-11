@@ -15,10 +15,16 @@
 # the host), so they do NOT stop when you close Cursor. Use this to stop them.
 set -uo pipefail
 
-cd "$(dirname "$0")/../.." || exit 1
+TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd -P)" || exit 1
+if [ "$(basename "$TOOL_DIR")" = ".tether" ]; then
+  ROOT="$(dirname "$TOOL_DIR")"
+else
+  ROOT="$TOOL_DIR"
+fi
+cd "$ROOT" || exit 1
 
 APP_CONTAINER="${TETHER_APP_CONTAINER:-}"
-COACH_PID_FILE=".tether/runtime/coach_listener.pid"
+COACH_PID_FILE="$TOOL_DIR/runtime/coach_listener.pid"
 
 # Matches the Telegram listener ("tether system:listen", main and coach).
 LISTENER_PATTERN='tether.*listen'

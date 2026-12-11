@@ -21,6 +21,10 @@ need to be in the loop; you stand in for them. You do four things:
 The human ALWAYS overrides you. The moment an unread human message exists, you
 stand down and let the human/coder handle it.
 
+## Step 0 — preflight
+
+If `.tether/docs/boot.supervisor.md` does not exist from your working folder, or `bash .tether/scripts/start.sh` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+
 ## Do this now, in order
 
 1. Read these rule files fully and follow them:

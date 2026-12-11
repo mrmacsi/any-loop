@@ -97,6 +97,10 @@ are relative to the project root — resolve them as `<project_root>/.tether/inb
 
 ---
 
+## Step 0 — preflight
+
+If `.tether/docs/boot.coder.md` does not exist from your working folder, or `bash .tether/scripts/start.sh` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+
 1. Read these rule files fully and follow them:
    - `.tether/docs/coder-polling.md`
    - your project's rules file (env `TETHER_PROJECT_RULES`, default `AGENTS.md`; e.g. `CLAUDE.md`, `.cursor/rules/*.mdc`) (authoritative project rules)

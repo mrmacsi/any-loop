@@ -11,6 +11,10 @@ scratch + the channel scripts). See `.tether/docs/coach-polling.md`.
 
 ## Do this now, in order
 
+**Step 0 — preflight**
+
+If `.tether/docs/boot.coach.md` does not exist from your working folder, or `bash .tether/scripts/start.sh` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+
 1. **Set up your isolated coach environment.** Run these in your shell and KEEP
    using the same shell session for every later command (the exports must
    persist). Secrets stay in `.env`; this only loads the coach ones into the

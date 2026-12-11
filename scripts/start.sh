@@ -8,11 +8,33 @@
 #
 set -uo pipefail
 
-cd "$(dirname "$0")/../.." || exit 1
-
-mkdir -p .tether/logs .tether/runtime
+TOOL_DIR="$(cd "$(dirname "$0")/.." && pwd -P)" || exit 1
+if [ "$(basename "$TOOL_DIR")" = ".tether" ]; then
+  ROOT="$(dirname "$TOOL_DIR")"
+else
+  ROOT="$TOOL_DIR"
+fi
+cd "$ROOT" || exit 1
 
 APP_CONTAINER="${TETHER_APP_CONTAINER:-}"
+
+# Preflight first: inside the app container when it is running, else on the host.
+if [ -n "$APP_CONTAINER" ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$APP_CONTAINER"; then
+  docker exec "$APP_CONTAINER" php .tether/tether system:preflight
+  preflight_rc=$?
+elif command -v php >/dev/null 2>&1; then
+  php "$TOOL_DIR/tether" system:preflight
+  preflight_rc=$?
+else
+  echo "php not found — install PHP or use Docker: see README"
+  exit 1
+fi
+if [ "$preflight_rc" -ne 0 ]; then
+  echo "PREFLIGHT FAILED — fix the above, then re-run the kickoff."
+  exit 1
+fi
+
+mkdir -p "$TOOL_DIR/logs" "$TOOL_DIR/runtime"
 
 # The listener runs natively through the tether CLI (php .tether/tether
 # system:listen -> Tether\Services\Telegram\Listener).
@@ -39,7 +61,7 @@ is_running_on_host() {
 }
 
 start_on_host() {
-  nohup php .tether/tether system:listen >> .tether/logs/listen.log 2>&1 &
+  nohup php "$TOOL_DIR/tether" system:listen >> "$TOOL_DIR/logs/listen.log" 2>&1 &
 }
 
 # ── Coding test coach listener (optional, fully isolated) ──
@@ -47,10 +69,15 @@ start_on_host() {
 # credentials are present. It uses the coach bot + chat, its own channel file and
 # its own Telegram offset file, so it never touches the main coder/supervisor
 # loop. Missing any coach var -> no coach listener and no noisy errors.
-COACH_CHANNEL_FILE="${TETHER_CHANNEL_FILE:-.tether/coach_channel.json}"
-COACH_OFFSET_FILE="${TETHER_OFFSET_FILE:-.tether/runtime/telegram_offset_coach.txt}"
-COACH_PID_FILE=".tether/runtime/coach_listener.pid"
-COACH_LOG=".tether/logs/listen-coach.log"
+# Host paths live under $TOOL_DIR (absolute; tether_resolve_path accepts absolute).
+# The *_CT values are the container-side defaults (project mounted at /workspace,
+# resolved against tether_root()); a user override applies to both.
+COACH_CHANNEL_FILE="${TETHER_CHANNEL_FILE:-$TOOL_DIR/coach_channel.json}"
+COACH_OFFSET_FILE="${TETHER_OFFSET_FILE:-$TOOL_DIR/runtime/telegram_offset_coach.txt}"
+COACH_CHANNEL_FILE_CT="${TETHER_CHANNEL_FILE:-.tether/coach_channel.json}"
+COACH_OFFSET_FILE_CT="${TETHER_OFFSET_FILE:-.tether/runtime/telegram_offset_coach.txt}"
+COACH_PID_FILE="$TOOL_DIR/runtime/coach_listener.pid"
+COACH_LOG="$TOOL_DIR/logs/listen-coach.log"
 
 coach_enabled() {
   [ "${TETHER_ROLE:-}" = "coach" ] \
@@ -74,7 +101,7 @@ start_coach_in_container() {
   # Credentials resolve by role from the container's mounted .env (TELEGRAM_COACH_*),
   # so no secrets are passed on the command line. Only channel/offset are isolated.
   docker exec -d "$APP_CONTAINER" \
-    env TETHER_CHANNEL_FILE="$COACH_CHANNEL_FILE" TETHER_OFFSET_FILE="$COACH_OFFSET_FILE" \
+    env TETHER_CHANNEL_FILE="$COACH_CHANNEL_FILE_CT" TETHER_OFFSET_FILE="$COACH_OFFSET_FILE_CT" \
     php .tether/tether system:listen --role=coach
 }
 
@@ -91,7 +118,7 @@ start_coach_on_host() {
   TELEGRAM_CHAT_ID="$TELEGRAM_COACH_CHAT_ID" \
   TETHER_CHANNEL_FILE="$COACH_CHANNEL_FILE" \
   TETHER_OFFSET_FILE="$COACH_OFFSET_FILE" \
-    nohup php .tether/tether system:listen --role=coach >> "$COACH_LOG" 2>&1 &
+    nohup php "$TOOL_DIR/tether" system:listen --role=coach >> "$COACH_LOG" 2>&1 &
   echo $! > "$COACH_PID_FILE"
 }
 
@@ -140,10 +167,10 @@ fi
 
 echo
 echo "== Tasks =="
-php .tether/tether task:list
+php "$TOOL_DIR/tether" task:list
 
 echo
 echo "== Unread messages =="
-php .tether/tether inbox:read
+php "$TOOL_DIR/tether" inbox:read
 echo
 echo "Ready. Begin the poll loop per .tether/docs/coder-polling.md (never stop polling)."

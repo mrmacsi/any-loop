@@ -18,11 +18,27 @@ Requires PHP 8.1+ with `curl` and `mbstring`. From your project root (macOS, Lin
 ```
 git clone https://github.com/mrmacsi/any-loop .tether
 echo ".tether/" >> .gitignore
+php .tether/tether system:preflight
 php .tether/tether system:doctor
 ```
 
 On Windows run commands as `php .tether\tether ...`; `start.sh` / `stop.sh` need Git Bash
 or WSL (or use Docker below, no PHP needed).
+
+### Standalone (run from this repo)
+
+Instead of cloning into a host project you can run tether straight from the any-loop repo
+(a committed `.tether -> .` symlink keeps every documented `.tether/...` path working):
+
+1. Clone any-loop anywhere.
+2. Create `.env` in the repo root with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+3. Run `php tether system:preflight` (must exit 0).
+4. Open the agent session in the repo root.
+5. Paste the kickoff line.
+
+Note: the repo contains a `.tether -> .` self-symlink so `.tether/...` paths work from the
+repo root. Tools that follow symlinks (`find -L`, `grep -R`, `rg -L`, some IDE indexers)
+should exclude `.tether`. On Windows without git symlink support, use the installed layout.
 
 ## Docker (any OS, recommended on Windows)
 

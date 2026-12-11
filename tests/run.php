@@ -438,6 +438,38 @@ check('rule files honour TETHER_PROJECT_RULES', (tether_rule_files()['x.mdc'] ??
 putenv('TETHER_PROJECT_RULES');
 unset($_ENV['TETHER_PROJECT_RULES']);
 
+// ── system:preflight + tether_root resolution ────────────────────────────
+$toolDir = dirname(__DIR__);
+$pfBase = sys_get_temp_dir().'/tether-preflight-'.bin2hex(random_bytes(4));
+mkdir($pfBase.'/empty', 0775, true);
+mkdir($pfBase.'/proj', 0775, true);
+symlink($toolDir, $pfBase.'/proj/.tether');
+$cleanEnv = 'env -u TELEGRAM_BOT_TOKEN -u TELEGRAM_CHAT_ID -u TELEGRAM_SUPERVISOR_BOT_TOKEN -u TETHER_DIR ';
+
+exec($cleanEnv.'TETHER_ROOT='.escapeshellarg($pfBase.'/empty').' '.$bin.' '.$tether.' system:preflight 2>&1', $pfBadLines, $pfBadCode);
+$pfBad = implode("\n", $pfBadLines);
+check('preflight: fails (exit 1) with empty root', $pfBadCode === 1);
+check('preflight: reports token and chat id missing', str_contains($pfBad, 'TELEGRAM_BOT_TOKEN: missing') && str_contains($pfBad, 'TELEGRAM_CHAT_ID: missing') && str_contains($pfBad, '/.env'));
+
+exec($cleanEnv.'TELEGRAM_BOT_TOKEN=secret-token-123 TELEGRAM_CHAT_ID=42 TETHER_ROOT='.escapeshellarg($pfBase.'/proj').' '.$bin.' '.$tether.' system:preflight --json 2>&1', $pfOkLines, $pfOkCode);
+$pfOkRaw = implode("\n", $pfOkLines);
+$pfOk = json_decode($pfOkRaw, true);
+check('preflight: healthy exit 0 with env + .tether link', $pfOkCode === 0 && ($pfOk['healthy'] ?? false) === true && ($pfOk['mode'] ?? '') === 'installed');
+check('preflight: never prints secret values', ! str_contains($pfOkRaw, 'secret-token-123') && ($pfOk['telegram_bot_token'] ?? '') === 'set');
+
+$rootProbe = static function (string $libCopy) use ($bin): string {
+    return trim((string) shell_exec('env -u TETHER_ROOT '.$bin.' -r '.escapeshellarg('require '.var_export($libCopy, true).'; echo tether_root();').' 2>/dev/null'));
+};
+foreach (['standalone' => 'any-loop-copy', 'installed' => '.tether'] as $label => $folder) {
+    $dir = $pfBase.'/'.$label.'/'.$folder;
+    mkdir($dir.'/src', 0775, true);
+    copy($toolDir.'/src/lib.php', $dir.'/src/lib.php');
+}
+check('tether_root: standalone = tool dir', $rootProbe($pfBase.'/standalone/any-loop-copy/src/lib.php') === realpath($pfBase.'/standalone/any-loop-copy'));
+check('tether_root: installed = parent of .tether', $rootProbe($pfBase.'/installed/.tether/src/lib.php') === realpath($pfBase.'/installed'));
+check('tether_root: TETHER_ROOT wins', trim((string) shell_exec('TETHER_ROOT='.escapeshellarg($pfBase.'/empty').' '.$bin.' -r '.escapeshellarg('require '.var_export($pfBase.'/installed/.tether/src/lib.php', true).'; echo tether_root();').' 2>/dev/null')) === realpath($pfBase.'/empty'));
+exec('rm -rf '.escapeshellarg($pfBase));
+
 // ── Summary ───────────────────────────────────────────────────────────────
 @unlink($tmpChannel);
 fwrite(STDOUT, "\n{$passed} passed, ".count($failures)." failed\n");

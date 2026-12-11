@@ -11,7 +11,7 @@ use Dotenv\Dotenv;
  * project's root and it works. If Composer + phpdotenv happen to be present they
  * are used; otherwise a small built-in .env parser is used instead.
  */
-$tetherAutoload = dirname(__DIR__, 2).'/vendor/autoload.php';
+$tetherAutoload = tether_root().'/vendor/autoload.php';
 if (is_file($tetherAutoload)) {
     require_once $tetherAutoload;
 }
@@ -30,10 +30,24 @@ function tether_dir(): string
     return dirname(__DIR__);
 }
 
-/** Repo root (one level up from the .tether folder). */
+/**
+ * Project root. Order: env TETHER_ROOT (realpath'd); else the parent folder when
+ * this tool lives in a folder named `.tether` (installed in a host project); else
+ * the tool folder itself (standalone, run straight from the any-loop repo).
+ * Reads the process env only (no .env) because .env itself loads from here.
+ */
 function tether_root(): string
 {
-    return dirname(__DIR__, 2);
+    $override = $_ENV['TETHER_ROOT'] ?? getenv('TETHER_ROOT');
+    if (is_string($override) && $override !== '') {
+        $real = realpath($override);
+
+        return rtrim($real !== false ? $real : $override, '/\\');
+    }
+
+    $tool = realpath(dirname(__DIR__)) ?: dirname(__DIR__);
+
+    return basename($tool) === '.tether' ? dirname($tool) : $tool;
 }
 
 /**
