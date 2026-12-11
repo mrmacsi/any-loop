@@ -50,7 +50,8 @@ final class ServeCommand extends Command
                 $output->line('Warning: Telegram admin link not sent: '.$e->getMessage());
             }
         }
-        passthru('php -S '.escapeshellarg($host).':'.$port.' -t '.escapeshellarg(tether_dir().'/admin'), $code);
+        // Serve the admin UI from the tool's own folder; tether_dir() may point at another project's state.
+        passthru('php -S '.escapeshellarg($host).':'.$port.' -t '.escapeshellarg(dirname(__DIR__, 3).'/admin'), $code);
 
         return $code === 0 ? ExitCode::OK : ExitCode::ERROR;
     }
