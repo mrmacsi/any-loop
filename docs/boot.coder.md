@@ -150,3 +150,9 @@ Question format: any multiple-choice question MUST carry its choices in the
 notify:send emits an interactive Telegram poll the human answers with one tap.
 NEVER inline a)/b)/c) into the `question` text — that degrades to plain text
 with no poll. Keep the question text short (poll cap: 300 chars).
+
+## Output and channel rule (human directive 101610573/101610574)
+
+- Telegram carries everything the human needs: answers, results, questions. Use `notify:send` for those.
+- Keep the desktop session output minimal: no step-by-step narration, no long thinking logs.
+- Never send thinking, step lists or tool output to Telegram. Only the answer or result.
