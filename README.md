@@ -11,20 +11,68 @@ Everything here is **gitignored** (`.tether/.gitignore` is `*`). Nothing in this
 folder is ever committed, so the bridge never pollutes the project repo. These
 are standalone PHP scripts (cURL + mbstring).
 
-## Install
+## Install (first time, any OS)
 
-Requires PHP 8.1+ with `curl` and `mbstring`. From your project root (macOS, Linux or Windows):
+Tether lives in a `.tether/` folder inside the project you want the agent to work on.
+Every step below is a plain command that works the same in macOS/Linux Terminal and in
+Windows PowerShell or cmd: no bash, Git Bash, WSL or symlinks needed. (No PHP? Use the
+Docker route below instead.)
+
+**1. Install the requirements** (once per machine): git, and PHP 8.1+ with the `curl` and
+`mbstring` extensions.
+
+| OS | How |
+|---|---|
+| macOS | `brew install php` |
+| Ubuntu / Debian | `sudo apt install php-cli php-curl php-mbstring` |
+| Windows | Download PHP from https://windows.php.net/download, add the folder to `PATH`, and in `php.ini` enable `extension=curl` and `extension=mbstring` |
+
+Check with `php -v` and `php -m` (the list must include `curl` and `mbstring`).
+
+**2. Make a Telegram bot** (once): in Telegram, message `@BotFather`, send `/newbot`, and
+copy the token it gives you. Then send any message (e.g. `hi`) to your new bot, open
+`https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser, and copy `"chat":{"id":...}`.
+That number is your chat id.
+
+**3. Add tether to your project.** In a terminal, from your project's root folder:
 
 ```
 git clone https://github.com/mrmacsi/any-loop .tether
-echo ".tether/" >> .gitignore
+```
+
+Keep it out of your project's git: add a line `.tether/` to the project's `.gitignore`
+(macOS/Linux: `echo ".tether/" >> .gitignore`; PowerShell: `Add-Content .gitignore ".tether/"`).
+
+**4. Add your Telegram settings.** Copy the example file to the project root as `.env`
+(macOS/Linux: `cp .tether/.env.example .env`; PowerShell/cmd: `copy .tether\.env.example .env`),
+then fill in:
+
+```
+TELEGRAM_BOT_TOKEN=<token from step 2>
+TELEGRAM_CHAT_ID=<chat id from step 2>
+```
+
+Never commit `.env` or paste the token into chat.
+
+**5. Check it.** Both must end with READY / HEALTHY:
+
+```
 php .tether/tether system:preflight
+php .tether/tether system:start
 php .tether/tether system:doctor
 ```
 
-Every step is a plain `php` command, so it works the same in PowerShell, cmd, Terminal or
-any other shell. No bash, Git Bash, WSL or symlinks are needed (on Windows `php .tether\tether ...`
-works too). `php .tether/tether system:start` / `system:stop` start and stop the listener.
+`system:start` starts the Telegram listener in the background (safe to run again; it never
+starts a second one). `php .tether/tether system:stop` stops it.
+
+**6. Start the agent.** Open Claude Code, Codex or Cursor in the project root and paste:
+
+```
+Read .tether/docs/boot.coder.md and do exactly what it says.
+```
+
+From then on you talk to the agent from Telegram. To update tether later, run
+`git -C .tether pull`.
 
 ### Working on any-loop itself
 
@@ -38,11 +86,10 @@ git clone https://github.com/mrmacsi/any-loop .tether
 
 Run the agent from `tether-dev` and edit/commit inside `tether-dev/.tether`.
 
-Docker works the same way from the repo root, but always pass `-f .tether/docker-compose.yml`
-(as in the Docker section below). A plain `docker compose` here would mount the repo's parent
-folder instead of the repo.
+Docker works the same way from `tether-dev`: always pass `-f .tether/docker-compose.yml`
+(as in the Docker section below).
 
-## Docker (any OS, recommended on Windows)
+## Docker (any OS, no PHP needed)
 
 No local PHP needed. Requires Docker Desktop (on Windows: WSL 2 backend) and git.
 
@@ -469,15 +516,13 @@ The folder is self-contained and portable — **no Composer dependency** (uses
 cURL directly and a built-in `.env` parser; phpdotenv is used only if present).
 To reuse:
 
-1. Copy the whole `.tether/` folder into the other project's root.
-2. Seed a `.tether/tether.json` channel file with the schema your loop uses. The
-  scripts read/write it but do not create it.
-3. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to that project's root `.env`.
-4. The folder self-ignores via `.tether/.gitignore` (`*`); optionally also add
+1. Copy (or `git clone`) the whole `.tether/` folder into the other project's root.
+2. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to that project's root `.env`.
+3. The folder self-ignores via `.tether/.gitignore` (`*`); optionally also add
   `/.tether/` to that repo's local `.git/info/exclude`.
-5. Run `php .tether/tether system:listen` (use a long-lived host, e.g. a
-  container/Supervisor; processes started and abandoned by a transient shell can
-  be reaped).
+4. Run `php .tether/tether system:start`. The first run creates the
+  `.tether/tether.json` channel and starts that project's listener. Each project
+  has its own listener; start/stop never touch another project's.
 
 Assumptions: PHP 8 CLI with the `curl` extension; repo root is the parent of
 `.tether/`; `.env` and `.tether.json` live at that root.
