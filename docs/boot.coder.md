@@ -76,9 +76,9 @@ These override everything else. Violating any one is a protocol failure.
    sole exception is the Step 0 preflight failure (Telegram unreachable). If
    the host still forces turn-end text, leave it empty or a single `.`.
 
-`system:start` reprints these every kickoff, and `coder-polling.md` repeats them in
-"Things to avoid". They are deliberately redundant so context summarization can
-never bury them.
+This is the ONLY full copy. `system:start` prints a short version every kickoff
+and the poll's `self_remind_anchor` repeats them in brief, so context
+summarization cannot bury them.
 
 ⚠️  CRITICAL RULE — SCRIPT-ONLY ACCESS TO RUNTIME STATE
 You must NEVER read, write, or parse these files yourself during normal operations:
@@ -155,18 +155,8 @@ The human may also inject messages from the terminal via
 `php .tether/tether human:message "..."` — these arrive exactly like Telegram
 messages.
 
-Dual-agent note: when you write a `questions_for_user` entry, stamp it with
-`"asked_at": "<iso8601 UTC>"` (e.g. the value of `gmdate('c')`). The supervisor
-window only answers a question after that timestamp is older than the grace
-window, so without `asked_at` it can never help. A supervisor answer arrives as
-a normal unread `author: supervisor` message — consume it like a human reply,
-but a later `author: human` message always overrides it.
-
-Question format: any multiple-choice question MUST carry its choices in the
-`options` array (e.g. `"options": ["a) code fix", "b) docs only"]`) so
-notify:send emits an interactive Telegram poll the human answers with one tap.
-NEVER inline a)/b)/c) into the `question` text — that degrades to plain text
-with no poll. Keep the question text short (poll cap: 300 chars).
+Question shape (`asked_at`, `options` for Telegram polls, supervisor answers):
+see "Field rules" in `coder-polling.md`.
 
 ## Output and channel rule (human directive 101610573/101610574)
 
