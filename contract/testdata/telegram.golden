@@ -181,7 +181,7 @@ exit=0
 --- stdout
 Telegram notification sent.
 --- telegram
--> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"a) a) left\",\"b) b) right\"]" question="Which way?"
+-> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"a) left\",\"b) right\"]" question="Which way?"
 -> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"x) Ex\",\"y) Why\"]" question="Keyed"
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="You can tap a poll option, OR just reply by text.\nFormat: Q<number>: <letter>  (e.g. Qq1: a, Qq4: a).\nAnswer several at once however you like - all on one line or on separate lines."
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Hello\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
@@ -276,8 +276,8 @@ Telegram notification sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -397,8 +397,8 @@ Telegram notification sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -518,8 +518,8 @@ Telegram notification sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -639,8 +639,8 @@ Telegram notification sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -760,8 +760,8 @@ Telegram photo sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -912,8 +912,8 @@ Telegram document sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -1031,8 +1031,8 @@ Send failed: Image not found: <ROOT>/missing.png
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -1153,8 +1153,8 @@ Telegram notification sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -1274,8 +1274,8 @@ Telegram sendMessage failed. (HTTP 400: Bad Request: chat not found) — open Te
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -1395,8 +1395,8 @@ Telegram notification sent.
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"
@@ -1521,8 +1521,8 @@ REMINDER: commit this task's changes now (git add -A && git commit -m "<type>: .
       "b"
     ],
     "labels": [
-      "a) left",
-      "b) right"
+      "left",
+      "right"
     ],
     "message_id": 103,
     "question_id": "q1"

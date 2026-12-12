@@ -295,8 +295,8 @@ check('Close teardown: poll --once emits close_now + background_stopped', $close
 @unlink($stubScript2);
 
 // ── Question options -> Telegram poll normalization ───────────────────────
-check('Poll options: lettered strings auto-keyed', tether_question_options(['options' => ['a) first', 'b) second']])
-    === [['key' => 'a', 'label' => 'a) first'], ['key' => 'b', 'label' => 'b) second']]);
+check('Poll options: lettered strings keyed without a doubled letter', tether_question_options(['options' => ['a) first', 'b) second']])
+    === [['key' => 'a', 'label' => 'first'], ['key' => 'b', 'label' => 'second']]);
 check('Poll options: assoc map keys preserved', tether_question_options(['options' => ['x' => 'one', 'y' => 'two']])
     === [['key' => 'x', 'label' => 'one'], ['key' => 'y', 'label' => 'two']]);
 check('Poll options: key/label objects pass through', tether_question_options(['options' => [['key' => 'a', 'label' => 'L1']]])

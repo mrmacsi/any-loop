@@ -41,6 +41,10 @@ func TestQuestionOptions(t *testing.T) {
 			t.Errorf("option %d = %v, want %v", i, got[i], want[i])
 		}
 	}
+	lettered, _ := jsonx.DecodeObject([]byte(`{"options":["a) left","B)right","c)"]}`))
+	if got := QuestionOptions(lettered); got[0].Label != "left" || got[1].Label != "right" || got[2].Label != "" {
+		t.Errorf("lettered labels = %v", got)
+	}
 	keyed, _ := jsonx.DecodeObject([]byte(`{"options":{"x":"Ex","0":"zero"}}`))
 	if got := QuestionOptions(keyed); len(got) != 2 || got[0].Key != "x" || got[1].Key != "b" {
 		t.Errorf("keyed options = %v", got)

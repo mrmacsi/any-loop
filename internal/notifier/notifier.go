@@ -293,6 +293,10 @@ func QuestionOptions(q *jsonx.Object) []Option {
 		default:
 			continue
 		}
+		// A label already written as "a) left" must not become "a) a) left".
+		if strings.HasPrefix(strings.ToLower(label), strings.ToLower(key)+")") {
+			label = strings.TrimLeft(label[len(key)+1:], phpTrimSet+"\f")
+		}
 		out = append(out, Option{key, label})
 		i++
 	}

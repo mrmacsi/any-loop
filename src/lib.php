@@ -2178,6 +2178,8 @@ function tether_question_options(array $question): array
         } else {
             continue;
         }
+        // A label already written as "a) left" must not become "a) a) left".
+        $label = preg_replace('/^'.preg_quote($key, '/').'\)\s*/i', '', $label) ?? $label;
         $out[] = ['key' => $key, 'label' => $label];
         $i++;
     }
