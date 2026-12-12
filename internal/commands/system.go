@@ -56,12 +56,13 @@ func (c SystemPreflight) Run(in cli.Input, o cli.IO) int {
 	type problem struct{ problem, fix string }
 	var problems []problem
 
+	// The program is tether, or tether.exe on Windows.
 	entry := filepath.Join(l.CodeDir, "tether")
-	entryOK := isRegular(entry) || isRegular(filepath.Join(l.CodeDir, "bin", "tether-go")) || isRegular(filepath.Join(l.CodeDir, "bin", "tether-go.exe"))
+	entryOK := isRegular(entry) || isRegular(entry+".exe")
 	if !entryOK {
 		fix := "open the agent session in the project root that contains " + l.RelDir() + "/"
 		if mode == "standalone" {
-			fix = "install tether into your project instead: from the project root run `git clone https://github.com/mrmacsi/any-loop tether` (see README \"Install\")"
+			fix = "install tether into your project instead: run the install command from the project root (see README \"Install\")"
 		}
 		problems = append(problems, problem{entry + " not found", fix})
 	}
