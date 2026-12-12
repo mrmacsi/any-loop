@@ -1,0 +1,127 @@
+$ tether poll:once --no-heartbeat
+exit=0
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 1,
+  "has_pending_tasks": false,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [],
+  "self_remind": true,
+  "self_remind_anchor": "CODER SELF-ANCHOR (every ~60m). Confirm these still hold, then resume polling silently:\n1. Subagent tool (Task/Agent/spawn) FORBIDDEN; do all work yourself.\n2. No deploy/destructive/prod action without CONFIRM (dry_run gate).\n3. Channel writes only via `<CLI> state:write` over stdin.\n4. No AskQuestion popups and no questions in the agent chat: questions_for_user only.\n5. Substantive tasks: post your plan as a question and let the supervisor confirm.\n6. NEVER exit the poll loop; only the human's 'stop' or close_now ends it.\n7. Supervisor 're-read' reminders: re-read the full docs, always.\n8. TELEGRAM ONLY: write nothing in the desktop chat.\n9. One task at a time via tether task:*, commit after each.\nRe-read <DOCS>/boot.coder.md + coder-polling.md ONLY if any line above is unfamiliar\nor your context was just summarized.\n",
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether human:message ping
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "ping"
+    }
+  ]
+}
+
+$ tether poll:once --no-heartbeat
+exit=0
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 1,
+  "has_pending_tasks": false,
+  "has_unread": true,
+  "idle_capped": false,
+  "messages": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "ping"
+    }
+  ],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [],
+  "self_remind": false,
+  "unread_count": 1
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "ping"
+    }
+  ]
+}
+

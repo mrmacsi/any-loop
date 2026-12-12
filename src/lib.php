@@ -66,7 +66,8 @@ function tether_root(): string
 function tether_rel_dir(): string
 {
     $root = rtrim(str_replace('\\', '/', tether_root()), '/');
-    $tool = rtrim(str_replace('\\', '/', realpath(tether_dir()) ?: tether_dir()), '/');
+    // The code folder (where docs/ and the CLI live), not a TETHER_DIR state override.
+    $tool = rtrim(str_replace('\\', '/', realpath(dirname(__DIR__)) ?: dirname(__DIR__)), '/');
     if ($tool === $root) {
         return '.';
     }

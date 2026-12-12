@@ -1,0 +1,208 @@
+$ tether inbox:read
+exit=2
+--- stdout
+(no unread)
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether human:message hello there
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello there"
+    }
+  ]
+}
+
+$ tether inbox:read --peek
+exit=0
+--- stdout
+{CLI1}	hello there
+
+(peek: left unread)
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello there"
+    }
+  ]
+}
+
+$ tether inbox:read --json
+exit=0
+--- stdout
+{
+  "auto_marked_read": [
+    "{CLI1}"
+  ],
+  "has_unread": true,
+  "messages": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello there"
+    }
+  ],
+  "unread_count": 1
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether inbox:read --json
+exit=2
+--- stdout
+{
+  "has_unread": false,
+  "messages": [],
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether human:message second
+exit=0
+--- stdout
+Message queued as {CLI2} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "second"
+    }
+  ]
+}
+
+$ tether inbox:read
+exit=0
+--- stdout
+{CLI2}	second
+
+(auto-marked read: {CLI2})
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+

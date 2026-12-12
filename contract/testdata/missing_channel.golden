@@ -1,0 +1,10 @@
+$ tether inbox:read --json
+exit=1
+--- stderr
+Channel <ROOT>/state/tether.json missing or unparseable (user may be mid-edit).
+
+$ tether task:list --no-notify
+exit=1
+--- stderr
+Channel missing or unparseable.
+

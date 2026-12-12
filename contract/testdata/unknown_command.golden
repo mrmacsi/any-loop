@@ -1,0 +1,47 @@
+$ tether nope:nothing
+exit=1
+--- stderr
+Unknown command: nope:nothing. Run `<CLI> list`.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether inbox:read --help
+exit=0
+--- stdout
+inbox:read - Print unread messages (exit 2 = none). --json for structured output, --all for the full channel, --peek to leave them unread.
+Usage: <CLI> inbox:read [--json|--all] [--peek]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+

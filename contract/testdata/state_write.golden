@@ -1,0 +1,195 @@
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, agent_reasoning, questions_for_user, next_actions. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [
+    "one",
+    "two"
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "do x"
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) x",
+        "b) y"
+      ],
+      "question": "Pick one?",
+      "recommendation": "a"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether inbox:read --all
+exit=0
+--- stdout
+{
+  "agent_reasoning": [
+    "one",
+    "two"
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "do x"
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) x",
+        "b) y"
+      ],
+      "question": "Pick one?",
+      "recommendation": "a"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+--- tether.json
+{
+  "agent_reasoning": [
+    "one",
+    "two"
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "do x"
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) x",
+        "b) y"
+      ],
+      "question": "Pick one?",
+      "recommendation": "a"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, agent_reasoning, questions_for_user, next_actions. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether inbox:read --all
+exit=0
+--- stdout
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether state:write
+exit=1
+--- stderr
+Proposal is not valid JSON.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+

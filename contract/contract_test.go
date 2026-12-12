@@ -1,0 +1,343 @@
+// Package contract holds the behaviour contract for the tether CLI: scripted
+// scenarios whose normalized output (stdout, exit code and the resulting state
+// files) must stay identical across implementations. The goldens were recorded
+// from the PHP CLI; the Go port must reproduce them.
+//
+//	go test ./contract                      # check the default implementation
+//	TETHER_CONTRACT_IMPL="php /abs/tether" go test ./contract
+//	go test ./contract -update              # re-record goldens from the implementation
+package contract
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"testing"
+)
+
+var update = flag.Bool("update", false, "re-record the golden files from the implementation under test")
+
+// step is one CLI call. Args may contain {T1}, {CLI1}, ... placeholders that
+// resolve to the real ids seen earlier in the same scenario.
+type step struct {
+	args  []string
+	stdin string
+}
+
+type scenario struct {
+	name    string
+	noState bool // start without a channel file
+	steps   []step
+}
+
+func scenarios() []scenario {
+	return []scenario{
+		{name: "missing_channel", noState: true, steps: []step{
+			{args: []string{"inbox:read", "--json"}},
+			{args: []string{"task:list", "--no-notify"}},
+		}},
+		{name: "unknown_command", steps: []step{
+			{args: []string{"nope:nothing"}},
+			{args: []string{"inbox:read", "--help"}},
+		}},
+		{name: "inbox", steps: []step{
+			{args: []string{"inbox:read"}},
+			{args: []string{"human:message", "hello there"}},
+			{args: []string{"inbox:read", "--peek"}},
+			{args: []string{"inbox:read", "--json"}},
+			{args: []string{"inbox:read", "--json"}},
+			{args: []string{"human:message", "second"}},
+			{args: []string{"inbox:read"}},
+		}},
+		{name: "tasks", steps: []step{
+			{args: []string{"task:add", "Alpha", "Beta", "--no-notify"}},
+			{args: []string{"task:list", "--no-notify"}},
+			{args: []string{"task:list", "--no-notify", "--json"}},
+			{args: []string{"task:start", "{T1}", "--no-notify"}},
+			{args: []string{"task:start", "{T2}", "--no-notify"}},
+			{args: []string{"task:complete", "{T1}", "--result=done well", "--no-notify"}},
+			{args: []string{"task:set", "{T2}", "analysing", "--no-notify"}},
+			{args: []string{"task:list", "--no-notify"}},
+		}},
+		{name: "state_write", steps: []step{
+			{args: []string{"state:write"}, stdin: `{"status":"awaiting_user","agent_reasoning":["one","two"],"questions_for_user":[{"id":"q1","question":"Pick one?","options":["a) x","b) y"],"recommendation":"a","asked_at":"2026-01-01T00:00:00+00:00"}],"next_actions":["do x"]}`},
+			{args: []string{"inbox:read", "--all"}},
+			{args: []string{"state:write"}, stdin: `{"status":"idle","agent_reasoning":[],"questions_for_user":[],"next_actions":[]}`},
+			{args: []string{"inbox:read", "--all"}},
+			{args: []string{"state:write"}, stdin: `not json`},
+		}},
+		{name: "poll", steps: []step{
+			{args: []string{"poll:once", "--no-heartbeat"}},
+			{args: []string{"human:message", "ping"}},
+			{args: []string{"poll:once", "--no-heartbeat"}},
+		}},
+	}
+}
+
+func TestContract(t *testing.T) {
+	impl := implementation(t)
+	for _, sc := range scenarios() {
+		t.Run(sc.name, func(t *testing.T) {
+			got := run(t, impl, sc)
+			golden := filepath.Join("testdata", sc.name+".golden")
+			if *update {
+				if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatalf("missing golden %s (run with -update): %v", golden, err)
+			}
+			if got != string(want) {
+				t.Errorf("output differs from %s\n--- want\n%s\n--- got\n%s", golden, want, got)
+			}
+		})
+	}
+}
+
+// implementation returns the command prefix to run, e.g. ["php", "/repo/tether"].
+func implementation(t *testing.T) []string {
+	if v := strings.TrimSpace(os.Getenv("TETHER_CONTRACT_IMPL")); v != "" {
+		return strings.Fields(v)
+	}
+	_, file, _, _ := runtime.Caller(0)
+	entry := filepath.Join(filepath.Dir(file), "..", "tether")
+	if _, err := exec.LookPath("php"); err != nil {
+		t.Skip("php not found and TETHER_CONTRACT_IMPL not set")
+	}
+	return []string{"php", entry}
+}
+
+func run(t *testing.T, impl []string, sc scenario) string {
+	root := t.TempDir()
+	state := filepath.Join(root, "state")
+	if err := os.MkdirAll(state, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !sc.noState {
+		if err := os.WriteFile(filepath.Join(state, "tether.json"), []byte(initialChannel), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	n := newNormalizer(root)
+	var out strings.Builder
+	for _, st := range sc.steps {
+		args := make([]string, len(st.args))
+		for i, a := range st.args {
+			args[i] = n.resolve(a)
+		}
+		cmd := exec.Command(impl[0], append(impl[1:], args...)...)
+		cmd.Dir = root
+		cmd.Env = isolatedEnv(root, state)
+		cmd.Stdin = strings.NewReader(st.stdin)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		code := 0
+		if err := cmd.Run(); err != nil {
+			exitErr, ok := err.(*exec.ExitError)
+			if !ok {
+				t.Fatalf("run %v: %v", args, err)
+			}
+			code = exitErr.ExitCode()
+		}
+
+		fmt.Fprintf(&out, "$ tether %s\n", strings.Join(st.args, " "))
+		fmt.Fprintf(&out, "exit=%d\n", code)
+		if s := n.text(stdout.String()); s != "" {
+			fmt.Fprintf(&out, "--- stdout\n%s\n", s)
+		}
+		if s := n.text(stderr.String()); s != "" {
+			fmt.Fprintf(&out, "--- stderr\n%s\n", s)
+		}
+		for _, f := range []string{"tether.json", "runtime/finished_tasks.json"} {
+			if raw, err := os.ReadFile(filepath.Join(state, f)); err == nil {
+				fmt.Fprintf(&out, "--- %s\n%s\n", f, n.text(string(raw)))
+			}
+		}
+		out.WriteString("\n")
+	}
+	return out.String()
+}
+
+func isolatedEnv(root, state string) []string {
+	env := []string{
+		"TETHER_ROOT=" + root,
+		"TETHER_DIR=" + state,
+		"TETHER_NO_TELEGRAM=1",
+	}
+	for _, kv := range os.Environ() {
+		key := strings.SplitN(kv, "=", 2)[0]
+		if key == "PATH" || key == "HOME" || key == "SYSTEMROOT" || key == "TMPDIR" || key == "TEMP" || key == "TMP" {
+			env = append(env, kv)
+		}
+	}
+	return env
+}
+
+const initialChannel = `{
+    "status": "idle",
+    "agent_reasoning": [],
+    "questions_for_user": [],
+    "next_actions": [],
+    "dry_run": {
+        "required": false,
+        "commands": [],
+        "impact": ""
+    },
+    "user_communications": [],
+    "tasks": [],
+    "agents": {
+        "supervisor": {},
+        "coder": {}
+    }
+}
+`
+
+// normalizer replaces run-specific values (ids, timestamps, temp paths) with
+// stable tokens, and canonicalizes JSON so formatting and key order do not
+// matter, only content.
+type normalizer struct {
+	root  string
+	ids   map[string]string // real id -> token
+	back  map[string]string // token -> real id
+	count map[string]int
+}
+
+var (
+	reTask  = regexp.MustCompile(`\bt-[0-9a-f]{8}\b`)
+	reCLI   = regexp.MustCompile(`\bcli-\d{14}-[0-9a-f]{6}\b`)
+	reISO   = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
+	reStamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`)
+	rePlace = regexp.MustCompile(`\{(T|CLI)\d+\}`)
+	// How the CLI names itself (php /x/tether, tether/tether, ...) is not part
+	// of the contract; where its docs live is not either.
+	reCmd  = regexp.MustCompile("(?:php )?(?:[^\\s`'\"]*/)?tether( (?:list|[a-z]+:[a-z-]+))")
+	reDocs = regexp.MustCompile(`[^\s"']*/docs/(boot\.[a-z]+\.md)`)
+)
+
+func newNormalizer(root string) *normalizer {
+	return &normalizer{root: root, ids: map[string]string{}, back: map[string]string{}, count: map[string]int{}}
+}
+
+func (n *normalizer) token(prefix, real string) string {
+	if tok, ok := n.ids[real]; ok {
+		return tok
+	}
+	n.count[prefix]++
+	tok := fmt.Sprintf("{%s%d}", prefix, n.count[prefix])
+	n.ids[real], n.back[tok] = tok, real
+	return tok
+}
+
+func (n *normalizer) resolve(arg string) string {
+	return rePlace.ReplaceAllStringFunc(arg, func(tok string) string {
+		if real, ok := n.back[tok]; ok {
+			return real
+		}
+		return tok
+	})
+}
+
+func (n *normalizer) text(s string) string {
+	s = strings.TrimRight(s, "\n")
+	if s == "" {
+		return ""
+	}
+	if canon, ok := canonicalJSON(s); ok {
+		s = canon
+	}
+	for _, root := range []string{n.root, evalSymlinks(n.root)} {
+		s = strings.ReplaceAll(s, root, "<ROOT>")
+	}
+	s = reCmd.ReplaceAllString(s, "<CLI>$1")
+	s = reDocs.ReplaceAllString(s, "<DOCS>/$1")
+	s = reTask.ReplaceAllStringFunc(s, func(id string) string { return n.token("T", id) })
+	s = reCLI.ReplaceAllStringFunc(s, func(id string) string { return n.token("CLI", id) })
+	s = reISO.ReplaceAllString(s, "<TS>")
+	s = reStamp.ReplaceAllString(s, "<TS>")
+	return s
+}
+
+func evalSymlinks(p string) string {
+	if real, err := filepath.EvalSymlinks(p); err == nil {
+		return real
+	}
+	return p
+}
+
+// canonicalJSON re-encodes a JSON document with sorted keys and fixed
+// indentation; ok is false when s is not a single JSON value.
+func canonicalJSON(s string) (string, bool) {
+	trimmed := strings.TrimSpace(s)
+	if trimmed == "" || (trimmed[0] != '{' && trimmed[0] != '[') {
+		return "", false
+	}
+	var v any
+	dec := json.NewDecoder(strings.NewReader(trimmed))
+	dec.UseNumber()
+	if err := dec.Decode(&v); err != nil || dec.More() {
+		return "", false
+	}
+	var buf bytes.Buffer
+	writeCanonical(&buf, v, "")
+	return buf.String(), true
+}
+
+func writeCanonical(buf *bytes.Buffer, v any, indent string) {
+	switch x := v.(type) {
+	case map[string]any:
+		if len(x) == 0 {
+			// PHP decodes {} to an empty array and writes it back as [], so an
+			// empty object and an empty list count as the same thing.
+			buf.WriteString("[]")
+			return
+		}
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		buf.WriteString("{\n")
+		for i, k := range keys {
+			kb, _ := json.Marshal(k)
+			buf.WriteString(indent + "  " + string(kb) + ": ")
+			writeCanonical(buf, x[k], indent+"  ")
+			if i < len(keys)-1 {
+				buf.WriteString(",")
+			}
+			buf.WriteString("\n")
+		}
+		buf.WriteString(indent + "}")
+	case []any:
+		if len(x) == 0 {
+			buf.WriteString("[]")
+			return
+		}
+		buf.WriteString("[\n")
+		for i, e := range x {
+			buf.WriteString(indent + "  ")
+			writeCanonical(buf, e, indent+"  ")
+			if i < len(x)-1 {
+				buf.WriteString(",")
+			}
+			buf.WriteString("\n")
+		}
+		buf.WriteString(indent + "]")
+	default:
+		enc := json.NewEncoder(buf)
+		enc.SetEscapeHTML(false)
+		_ = enc.Encode(x)
+		buf.Truncate(buf.Len() - 1) // drop Encode's newline
+	}
+}
