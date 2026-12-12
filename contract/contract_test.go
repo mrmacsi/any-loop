@@ -33,9 +33,10 @@ type step struct {
 }
 
 type scenario struct {
-	name    string
-	noState bool // start without a channel file
-	steps   []step
+	name     string
+	noState  bool // start without a channel file
+	telegram bool // talk to a fake Telegram API and record every call
+	steps    []step
 }
 
 func scenarios() []scenario {
@@ -116,12 +117,38 @@ func scenarios() []scenario {
 			{args: []string{"poll:once"}},
 			{args: []string{"poll:once"}},
 		}},
+		{name: "telegram", telegram: true, steps: []step{
+			{args: []string{"task:add", "Ship it"}},
+			{args: []string{"task:start", "{T1}"}},
+			{args: []string{"state:write"}, stdin: `{"status":"working","agent_reasoning":["first point","  ",7],"next_actions":["deploy",3],"questions_for_user":[{"id":"q1","question":"Which way?","options":["a) left","b) right"],"recommendation":"a","asked_at":"2026-01-01T00:00:00+00:00"},{"id":"q2","question":"Plain?","recommendation":"yes"},"A bare string question",{"id":"q3","question":"One option only","options":["a) only"]},{"id":"q4","question":"Keyed","options":{"x":"Ex","y":"Why"}}]}`},
+			{args: []string{"notify:send", "--message=Hello"}},
+			{args: []string{"notify:send", "--message=Hello again"}},
+			{args: []string{"notify:send"}},
+			{args: []string{"notify:send", "positional", "text", "Tasks:", "already"}},
+			{args: []string{"notify:send", "--photo={ROOT}/pic.png", "--message=A small picture"}},
+			{args: []string{"notify:send", "--document={ROOT}/pic.png", "--message=" + longCaption()}},
+			{args: []string{"notify:send", "--photo={ROOT}/missing.png", "--message=x"}},
+			{args: []string{"notify:send", "--message=" + strings.Repeat("0123456789", 500)}},
+			{args: []string{"notify:send", "--message=FAILME please"}},
+			{args: []string{"notify:send", "--role=supervisor", "--message=From the supervisor"}},
+			{args: []string{"task:complete", "{T1}", "--result=shipped"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
 			{args: []string{"poll:once", "--no-heartbeat"}},
 		}},
 	}
+}
+
+// longCaption is over the 1024-char photo caption limit, with line breaks,
+// so the split-and-follow-up path runs.
+func longCaption() string {
+	var b strings.Builder
+	for i := 0; i < 30; i++ {
+		fmt.Fprintf(&b, "Line %02d of a long caption that keeps going for a while.\n", i)
+	}
+	return b.String()
 }
 
 func TestContract(t *testing.T) {
@@ -178,6 +205,17 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		t.Fatal(err)
 	}
 
+	if err := os.WriteFile(filepath.Join(root, "pic.png"), []byte("not really a png"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env := isolatedEnv(root, state)
+	var api *fakeTelegram
+	if sc.telegram {
+		api = newFakeTelegram()
+		defer api.Close()
+		env = withTelegram(env, api.URL)
+	}
+
 	n := newNormalizer(root)
 	var out strings.Builder
 	for _, st := range sc.steps {
@@ -187,7 +225,7 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		}
 		cmd := exec.Command(impl[0], append(impl[1:], args...)...)
 		cmd.Dir = root
-		cmd.Env = isolatedEnv(root, state)
+		cmd.Env = env
 		cmd.Stdin = strings.NewReader(n.resolve(st.stdin))
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -208,7 +246,12 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		if s := n.text(stderr.String()); s != "" {
 			fmt.Fprintf(&out, "--- stderr\n%s\n", s)
 		}
-		for _, f := range []string{"tether.json", "runtime/finished_tasks.json", "logs/listen.log"} {
+		if api != nil {
+			if calls := api.take(); len(calls) > 0 {
+				fmt.Fprintf(&out, "--- telegram\n%s\n", n.text(strings.Join(calls, "\n")))
+			}
+		}
+		for _, f := range []string{"tether.json", "runtime/finished_tasks.json", "logs/listen.log", "runtime/checklist_state.json", "runtime/poll_state.json"} {
 			if raw, err := os.ReadFile(filepath.Join(state, f)); err == nil {
 				fmt.Fprintf(&out, "--- %s\n%s\n", f, n.text(string(raw)))
 			}
@@ -270,7 +313,7 @@ var (
 	reCLI   = regexp.MustCompile(`\bcli-\d{14}-[0-9a-f]{6}\b`)
 	reISO   = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
 	reStamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`)
-	rePlace = regexp.MustCompile(`\{(T|CLI)\d+\}`)
+	rePlace = regexp.MustCompile(`\{(T|CLI)\d+\}|\{ROOT\}`)
 	// How the CLI names itself (php /x/tether, tether/tether, ...) is not part
 	// of the contract; where its docs live is not either.
 	reCmd  = regexp.MustCompile("(?:php )?(?:[^\\s`'\"]*/)?tether( (?:list|[a-z]+:[a-z-]+))")
@@ -293,6 +336,9 @@ func (n *normalizer) token(prefix, real string) string {
 
 func (n *normalizer) resolve(arg string) string {
 	return rePlace.ReplaceAllStringFunc(arg, func(tok string) string {
+		if tok == "{ROOT}" {
+			return n.root
+		}
 		if real, ok := n.back[tok]; ok {
 			return real
 		}

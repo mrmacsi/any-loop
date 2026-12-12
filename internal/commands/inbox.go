@@ -26,6 +26,7 @@ func All(a *app.App) []cli.Command {
 		StateWrite{a},
 		PollOnce{a},
 		PollRun{a},
+		NotifySend{a},
 	}
 	return append(cmds, TaskCommands(a)...)
 }

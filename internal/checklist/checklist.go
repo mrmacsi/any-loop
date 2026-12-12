@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -137,6 +138,7 @@ func Apply(ctx context.Context, client telegram.Client, chatID, stateFile string
 		Set("tasks", tracked).
 		Set("updated_at", channel.Timestamp(channel.Now()))
 	if b, err := jsonx.Pretty(out); err == nil {
+		os.MkdirAll(filepath.Dir(stateFile), 0o775)
 		os.WriteFile(stateFile, append(b, '\n'), 0o644)
 	}
 }

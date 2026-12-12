@@ -4,14 +4,17 @@
 package telegram
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -150,3 +153,59 @@ func (e redactedError) Error() string {
 }
 
 func (e redactedError) Unwrap() error { return e.err }
+
+// Upload POSTs a multipart form with one file (sendPhoto, sendDocument).
+// A missing file is an error before any request is made.
+func (c Client) Upload(ctx context.Context, method string, fields map[string]string, fileField, path string, timeout time.Duration) (Response, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return Response{}, err
+	}
+	defer f.Close()
+	if c.Disabled {
+		return Response{Body: map[string]any{}}, nil
+	}
+
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if err := w.WriteField(k, fields[k]); err != nil {
+			return Response{}, err
+		}
+	}
+	part, err := w.CreateFormFile(fileField, filepath.Base(path))
+	if err != nil {
+		return Response{}, err
+	}
+	if _, err := io.Copy(part, f); err != nil {
+		return Response{}, err
+	}
+	if err := w.Close(); err != nil {
+		return Response{}, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base()+"/bot"+c.Token+"/"+method, &body)
+	if err != nil {
+		return Response{}, err
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	resp, err := c.http().Do(req)
+	if err != nil {
+		return Response{}, fmt.Errorf("telegram %s: %w", method, redact(err, c.Token))
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return Response{}, fmt.Errorf("telegram %s: read body: %w", method, err)
+	}
+	decoded := map[string]any{}
+	_ = json.Unmarshal(raw, &decoded)
+	return Response{OK: resp.StatusCode >= 200 && resp.StatusCode < 300, Status: resp.StatusCode, Body: decoded}, nil
+}

@@ -2434,6 +2434,15 @@ function tether_handle_poll_answer(array $pollAnswer): bool
 }
 
 /**
+ * Telegram Bot API base URL. TETHER_TELEGRAM_API points it at a fake API so
+ * tests can see exactly what would be sent.
+ */
+function tether_telegram_base(): string
+{
+    return rtrim(tether_env('TETHER_TELEGRAM_API') ?? 'https://api.telegram.org', '/');
+}
+
+/**
  * Minimal Telegram Bot API call over cURL.
  *
  * @param  array<string,mixed>  $params
@@ -2449,7 +2458,7 @@ function tether_telegram_call(string $token, string $method, array $params = [],
         return ['ok' => false, 'status' => 0, 'body' => []];
     }
 
-    $url = "https://api.telegram.org/bot{$token}/{$method}";
+    $url = tether_telegram_base()."/bot{$token}/{$method}";
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -2487,7 +2496,7 @@ function tether_telegram_file_path(string $token, string $fileId): ?string
  */
 function tether_telegram_download(string $token, string $filePath, string $destination): bool
 {
-    $url = "https://api.telegram.org/file/bot{$token}/{$filePath}";
+    $url = tether_telegram_base()."/file/bot{$token}/{$filePath}";
     $fh = fopen($destination, 'w');
     if ($fh === false) {
         return false;
@@ -2521,7 +2530,7 @@ function tether_telegram_send_photo(string $token, string $chatId, string $path,
         throw new RuntimeException("Image not found: {$path}");
     }
 
-    $url = "https://api.telegram.org/bot{$token}/sendPhoto";
+    $url = tether_telegram_base()."/bot{$token}/sendPhoto";
     $fields = [
         'chat_id' => $chatId,
         'photo' => new CURLFile($path),
@@ -2564,7 +2573,7 @@ function tether_telegram_send_document(string $token, string $chatId, string $pa
         throw new RuntimeException("Document not found: {$path}");
     }
 
-    $url = "https://api.telegram.org/bot{$token}/sendDocument";
+    $url = tether_telegram_base()."/bot{$token}/sendDocument";
     $fields = [
         'chat_id' => $chatId,
         'document' => new CURLFile($path),

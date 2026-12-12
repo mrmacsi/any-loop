@@ -1,0 +1,1547 @@
+$ tether task:add Ship it
+exit=0
+--- stdout
+Added {T1} (pending): Ship it
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Ship it"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "02d73018d97d333fd950b8c7561adc58caaea116",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether task:start {T1}
+exit=0
+--- stdout
+Task {T1} -> working.
+--- telegram
+-> editMessageText [coder-token] chat_id="42" disable_web_page_preview="true" message_id="101" text="⬜ Ship it (working)"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, agent_reasoning, questions_for_user, next_actions. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether notify:send --message=Hello
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"a) a) left\",\"b) b) right\"]" question="Which way?"
+-> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"x) Ex\",\"y) Why\"]" question="Keyed"
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="You can tap a poll option, OR just reply by text.\nFormat: Q<number>: <letter>  (e.g. Qq1: a, Qq4: a).\nAnswer several at once however you like - all on one line or on separate lines."
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Hello\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --message=Hello again
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Hello again\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Tether Update\nStatus: working\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send positional text Tasks: already
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="positional text Tasks: already"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --photo={ROOT}/pic.png --message=A small picture
+exit=0
+--- stdout
+Telegram photo sent.
+--- telegram
+-> sendPhoto [coder-token] caption="A small picture" chat_id="42" photo="<file pic.png, 16 bytes>"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --document={ROOT}/pic.png --message=Line 00 of a long caption that keeps going for a while.
+Line 01 of a long caption that keeps going for a while.
+Line 02 of a long caption that keeps going for a while.
+Line 03 of a long caption that keeps going for a while.
+Line 04 of a long caption that keeps going for a while.
+Line 05 of a long caption that keeps going for a while.
+Line 06 of a long caption that keeps going for a while.
+Line 07 of a long caption that keeps going for a while.
+Line 08 of a long caption that keeps going for a while.
+Line 09 of a long caption that keeps going for a while.
+Line 10 of a long caption that keeps going for a while.
+Line 11 of a long caption that keeps going for a while.
+Line 12 of a long caption that keeps going for a while.
+Line 13 of a long caption that keeps going for a while.
+Line 14 of a long caption that keeps going for a while.
+Line 15 of a long caption that keeps going for a while.
+Line 16 of a long caption that keeps going for a while.
+Line 17 of a long caption that keeps going for a while.
+Line 18 of a long caption that keeps going for a while.
+Line 19 of a long caption that keeps going for a while.
+Line 20 of a long caption that keeps going for a while.
+Line 21 of a long caption that keeps going for a while.
+Line 22 of a long caption that keeps going for a while.
+Line 23 of a long caption that keeps going for a while.
+Line 24 of a long caption that keeps going for a while.
+Line 25 of a long caption that keeps going for a while.
+Line 26 of a long caption that keeps going for a while.
+Line 27 of a long caption that keeps going for a while.
+Line 28 of a long caption that keeps going for a while.
+Line 29 of a long caption that keeps going for a while.
+
+exit=0
+--- stdout
+Telegram document sent.
+--- telegram
+-> sendDocument [coder-token] caption="Line 00 of a long caption that keeps going for a while.\nLine 01 of a long caption that keeps going for a while.\nLine 02 of a long caption that keeps going for a while.\nLine 03 of a long caption that keeps going for a while.\nLine 04 of a long caption that keeps going for a while.\nLine 05 of a long caption that keeps going for a while.\nLine 06 of a long caption that keeps going for a while.\nLine 07 of a long caption that keeps going for a while.\nLine 08 of a long caption that keeps going for a while.\nLine 09 of a long caption that keeps going for a while.\nLine 10 of a long caption that keeps going for a while.\nLine 11 of a long caption that keeps going for a while.\nLine 12 of a long caption that keeps going for a while.\nLine 13 of a long caption that keeps going for a while.\nLine 14 of a long caption that keeps going for a while.\nLine 15 of a long caption that keeps going for a while.\nLine 16 of a long caption that keeps going for a while.\nLine 17 of a long caption that keeps going for a while." chat_id="42" document="<file pic.png, 16 bytes>"
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Line 18 of a long caption that keeps going for a while.\nLine 19 of a long caption that keeps going for a while.\nLine 20 of a long caption that keeps going for a while.\nLine 21 of a long caption that keeps going for a while.\nLine 22 of a long caption that keeps going for a while.\nLine 23 of a long caption that keeps going for a while.\nLine 24 of a long caption that keeps going for a while.\nLine 25 of a long caption that keeps going for a while.\nLine 26 of a long caption that keeps going for a while.\nLine 27 of a long caption that keeps going for a while.\nLine 28 of a long caption that keeps going for a while.\nLine 29 of a long caption that keeps going for a while."
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --photo={ROOT}/missing.png --message=x
+exit=1
+--- stderr
+Send failed: Image not found: <ROOT>/missing.png
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --message=01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345"
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="6789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --message=FAILME please
+exit=1
+--- stderr
+Telegram sendMessage failed. (HTTP 400: Bad Request: chat not found) — open Telegram and press Start (or send any message) to this bot, then retry. A bot cannot message you until you start a chat with it.
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="FAILME please\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether notify:send --role=supervisor --message=From the supervisor
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendMessage [supervisor-token] chat_id="42" disable_web_page_preview="true" text="From the supervisor\n\nTasks:\n- [working] Ship it\n\nQuestions:\nq2. Plain? (Rec: yes)\nA bare string question\nq3. One option only\n\nNext:\n- deploy\n\nAnalysis:\n- first point"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Ship it",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "a634e08854c16f62564b623ebbec61e8d4e98781",
+      "message_id": 101,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
+$ tether task:complete {T1} --result=shipped
+exit=0
+--- stdout
+Completed {T1}; logged to finished_tasks.json and removed from channel.
+REMINDER: commit this task's changes now (git add -A && git commit -m "<type>: ..."), then start the next task.
+--- telegram
+-> editMessageText [coder-token] chat_id="42" disable_web_page_preview="true" message_id="101" text="✅ Ship it\n\nResult: shipped"
+--- tether.json
+{
+  "agent_reasoning": [
+    "first point",
+    "  ",
+    7
+  ],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [
+    "deploy",
+    3
+  ],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Which way?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Plain?",
+      "recommendation": "yes"
+    },
+    "A bare string question",
+    {
+      "id": "q3",
+      "options": [
+        "a) only"
+      ],
+      "question": "One option only"
+    },
+    {
+      "id": "q4",
+      "options": {
+        "x": "Ex",
+        "y": "Why"
+      },
+      "question": "Keyed"
+    }
+  ],
+  "status": "working",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "Ship it",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "shipped",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Ship it",
+      "hash": "91d0f03f9fb704bd6ce95a61c96c48fbae298dfb",
+      "message_id": 101,
+      "status": "completed"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-103": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "a) left",
+      "b) right"
+    ],
+    "message_id": 103,
+    "question_id": "q1"
+  },
+  "poll-104": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q4@",
+    "keys": [
+      "x",
+      "y"
+    ],
+    "labels": [
+      "Ex",
+      "Why"
+    ],
+    "message_id": 104,
+    "question_id": "q4"
+  }
+}
+
