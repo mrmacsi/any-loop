@@ -14,9 +14,9 @@ final class Daemons
      * The tether entry script (quoted or bare, captured) followed by a daemon
      * subcommand. Never matches poll:run.
      */
-    private const DAEMON_REGEX = '/(?:"([^"]*tether)"|\'([^\']*tether)\'|(\S*tether))\s+system:(listen|auto-respond)\b/';
+    private const DAEMON_REGEX = '/(?:"([^"]*tether(?:-go)?(?:\.exe)?)"|\'([^\']*tether(?:-go)?(?:\.exe)?)\'|(\S*tether(?:-go)?(?:\.exe)?))\s+system:(listen|auto-respond)\b/';
 
-    private const LISTEN_REGEX = '/tether["\']?\s+system:listen\b/';
+    private const LISTEN_REGEX = '/tether(?:-go)?(?:\.exe)?["\']?\s+system:listen\b/';
 
     private const COACH_MARKER = '--role=coach';
 
@@ -89,7 +89,7 @@ final class Daemons
             ? substr($args, 1, (int) strpos($args, '"', 1) - 1)
             : (string) strtok($args, ' ');
 
-        return preg_match('/^php[\d.]*(\.exe)?$/i', basename(str_replace('\\', '/', $exe))) === 1;
+        return preg_match('/^(php[\d.]*|tether-go)(\.exe)?$/i', basename(str_replace('\\', '/', $exe))) === 1;
     }
 
     /** Absolute path of this install's CLI entry script. */
@@ -113,9 +113,16 @@ final class Daemons
             return true;
         }
 
-        return $this->isWindows()
-            ? strcasecmp(str_replace('/', '\\', $entry), $this->entryPath()) === 0
-            : $entry === $this->entryPath();
+        // The PHP entry or the Go binary (bin/tether-go) of this install.
+        $sep = $this->isWindows() ? '\\' : '/';
+        $base = substr($this->entryPath(), 0, -strlen('tether'));
+        foreach ([$this->entryPath(), $base.'bin'.$sep.'tether-go', $base.'bin'.$sep.'tether-go.exe'] as $own) {
+            if ($this->isWindows() ? strcasecmp(str_replace('/', '\\', $entry), $own) === 0 : $entry === $own) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<int, string> main (non-coach) listeners */

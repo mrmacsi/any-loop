@@ -5,12 +5,12 @@ import (
 	"math"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/cli"
+	"github.com/mrmacsi/any-loop/internal/daemons"
 	"github.com/mrmacsi/any-loop/internal/jsonx"
 	"github.com/mrmacsi/any-loop/internal/poll"
 )
@@ -108,8 +108,7 @@ func selfRemindAnchor(a *app.App) string {
 }
 
 // stopBackground kills the daemons on @close. TETHER_STOP_SCRIPT swaps in a
-// bash script (tests); otherwise it runs system:stop, which stays in PHP until
-// the daemon commands are ported.
+// bash script (tests).
 func stopBackground(a *app.App) bool {
 	if script, ok := a.Env.Get("TETHER_STOP_SCRIPT"); ok {
 		path := a.Layout.Resolve(script)
@@ -121,11 +120,19 @@ func stopBackground(a *app.App) bool {
 		a.Log.Log("@close teardown " + teardownStatus(err) + ": " + firstLines(string(out), 12))
 		return err == nil
 	}
-	cmd := exec.Command("php", filepath.Join(a.Layout.CodeDir, "tether"), "system:stop")
-	cmd.Env = append(os.Environ(), "TETHER_NO_GO=1")
-	out, err := cmd.CombinedOutput()
-	a.Log.Log("@close teardown " + teardownStatus(err) + ": " + firstLines(string(out), 12))
-	return err == nil
+	stopped, left := stopDaemons(a, false, nil)
+	msg := "@close teardown ok: stopped none"
+	if len(left) > 0 {
+		msg = "@close teardown incomplete: stopped none"
+	}
+	if len(stopped) > 0 {
+		msg = strings.Replace(msg, "stopped none", "stopped "+daemons.Describe(stopped), 1)
+	}
+	if len(left) > 0 {
+		msg += "; still running " + daemons.Describe(left)
+	}
+	a.Log.Log(msg)
+	return len(left) == 0
 }
 
 func teardownStatus(err error) string {

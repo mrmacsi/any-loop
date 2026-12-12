@@ -28,6 +28,10 @@ func All(a *app.App) []cli.Command {
 		PollRun{a},
 		NotifySend{a},
 		SystemListen{a},
+		SystemPreflight{a},
+		SystemStart{a},
+		SystemStop{a},
+		SystemDoctor{a},
 	}
 	return append(cmds, TaskCommands(a)...)
 }
