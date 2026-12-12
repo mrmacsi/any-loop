@@ -64,9 +64,10 @@ type Sender struct {
 // error is returned as err.
 func (s Sender) SendTextChunks(ctx context.Context, text string) (ok bool, failure *telegram.Response, err error) {
 	remaining := strings.Trim(text, phpTrimSet)
+	limit := TextMax - len([]rune(s.Client.Prefix())) // room for the machine tag
 	for remaining != "" {
 		var chunk string
-		chunk, remaining = SplitAt(remaining, TextMax)
+		chunk, remaining = SplitAt(remaining, limit)
 		if strings.Trim(chunk, phpTrimSet) == "" {
 			break
 		}

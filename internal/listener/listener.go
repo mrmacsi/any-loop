@@ -38,6 +38,10 @@ type Listener struct {
 	OffsetFile  string
 	Log         func(string)
 	Env         func(string) (string, bool)
+	// Machine (TETHER_MACHINE) shares the bot with other machines: only
+	// messages tagged @<Machine> are taken. "" takes every message.
+	Machine string
+	HoldFor time.Duration // machine mode: how long updates stay unconfirmed
 }
 
 type msg = map[string]any
@@ -45,11 +49,19 @@ type msg = map[string]any
 // PollOnce fetches one batch and returns how many messages it wrote.
 func (l Listener) PollOnce(ctx context.Context) int {
 	offset := l.readOffset()
+	// Machine mode reads without waiting, so machines sharing the bot take
+	// turns instead of blocking each other (HTTP 409).
+	wait, limit := "30", 40*time.Second
+	var seen map[int]int64
+	if l.Machine != "" {
+		wait, limit = "0", 15*time.Second
+		seen = l.loadSeen()
+	}
 	resp, err := l.Client.Call(ctx, "getUpdates", url.Values{
 		"offset":          {strconv.Itoa(offset + 1)},
-		"timeout":         {"30"},
+		"timeout":         {wait},
 		"allowed_updates": {`["message","poll_answer"]`},
-	}, 40*time.Second)
+	}, limit)
 	if err != nil {
 		l.Log("Poll failed: " + err.Error())
 		return 0
@@ -75,6 +87,12 @@ func (l Listener) PollOnce(ctx context.Context) int {
 	for _, u := range updates {
 		update, _ := u.(map[string]any)
 		updateID := intOf(update["update_id"])
+		if seen != nil {
+			if _, done := seen[updateID]; done {
+				continue // handled (or skipped) on an earlier read
+			}
+			seen[updateID] = time.Now().Unix()
+		}
 
 		if pa, ok := update["poll_answer"].(map[string]any); ok {
 			if l.Role != "coach" && l.handlePollAnswer(pa) {
@@ -96,12 +114,33 @@ func (l Listener) PollOnce(ctx context.Context) int {
 		}
 
 		reply, _ := message["reply_to_message"].(map[string]any)
+		route := RouteMine
+		if l.Machine != "" {
+			raw, _ := textOf(message)
+			replied := ""
+			if reply != nil {
+				replied, _ = textOf(reply)
+			}
+			_, route = Route(raw, replied, l.Machine)
+			if route == RouteOther {
+				continue
+			}
+			if route == RouteUntagged {
+				sender := notifier.Sender{Client: l.Client, ChatID: l.ChatID}
+				sender.SendTextChunks(ctx, "Not for me: start the message with @"+l.Machine+" (or reply to one of my messages).")
+				l.Log(fmt.Sprintf("Ignored untagged message (update %d).", updateID))
+				continue
+			}
+		}
 		image := l.extractImage(ctx, updateID, message)
 		if image == "" && reply != nil {
 			image = l.extractImage(ctx, updateID, reply)
 		}
 
 		text, hasText := textOf(message)
+		if route == RouteMine && l.Machine != "" {
+			text = stripTag(text, l.Machine)
+		}
 		if image != "" && (!hasText || text == "") {
 			text, hasText = "[image]", true
 		}
@@ -164,6 +203,17 @@ func (l Listener) PollOnce(ctx context.Context) int {
 		}
 	}
 
+	if seen != nil {
+		next := SettledOffset(offset, seen, time.Now(), l.Hold())
+		for id := range seen {
+			if id <= next {
+				delete(seen, id)
+			}
+		}
+		l.saveSeen(seen)
+		l.writeOffset(next)
+		return written
+	}
 	l.writeOffset(NextOffset(offset, updates))
 	return written
 }

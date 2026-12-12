@@ -65,6 +65,19 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		OffsetFile:  c.A.Layout.OffsetFile(c.A.Env.Get),
 		Log:         logf,
 		Env:         c.A.Env.Get,
+		Machine:     c.A.Machine(),
+	}
+	if l.Machine != "" {
+		if v, _ := c.A.Env.Get("TETHER_MACHINE_HOLD"); v != "" {
+			if d, err := time.ParseDuration(v); err == nil && d > 0 {
+				l.HoldFor = d
+			}
+		}
+		// Short reads: poll more often so messages still arrive quickly.
+		if in.Flag("interval", "") == "" {
+			interval = 2
+		}
+		logf("Machine mode: taking messages tagged @" + l.Machine + "; updates confirmed after " + l.Hold().String() + ".")
 	}
 	for {
 		stampListener(c.A, role)

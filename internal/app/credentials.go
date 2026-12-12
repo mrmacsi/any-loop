@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/mrmacsi/any-loop/internal/telegram"
 )
@@ -52,5 +53,12 @@ func (a *App) Credentials(role string) (Credentials, error) {
 // TETHER_TELEGRAM_API base URL override (used by tests with a fake API).
 func (a *App) Telegram(token string) telegram.Client {
 	base, _ := a.Env.Get("TETHER_TELEGRAM_API")
-	return telegram.Client{Token: token, BaseURL: base, Disabled: a.Env.Bool("TETHER_NO_TELEGRAM")}
+	return telegram.Client{Token: token, BaseURL: base, Disabled: a.Env.Bool("TETHER_NO_TELEGRAM"), Tag: a.Machine()}
+}
+
+// Machine is TETHER_MACHINE normalised ("@Mac" -> "mac"), or "" when this
+// install takes every message (one machine per bot).
+func (a *App) Machine() string {
+	v, _ := a.Env.Get("TETHER_MACHINE")
+	return strings.ToLower(strings.TrimPrefix(strings.TrimSpace(v), "@"))
 }

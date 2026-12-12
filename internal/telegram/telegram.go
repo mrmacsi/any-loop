@@ -39,6 +39,47 @@ type Client struct {
 	BaseURL  string       // DefaultBaseURL when empty
 	HTTP     *http.Client // http.DefaultClient when nil
 	Disabled bool         // TETHER_NO_TELEGRAM: report failure, send nothing
+	// Tag (e.g. "mac", from TETHER_MACHINE) marks everything sent as
+	// "[mac] ...", so a chat shared by several machines shows which one wrote.
+	Tag string
+}
+
+// taggedField is the user-visible text parameter of each sending method.
+var taggedField = map[string]string{
+	"sendMessage":        "text",
+	"editMessageText":    "text",
+	"sendPoll":           "question",
+	"sendPhoto":          "caption",
+	"sendDocument":       "caption",
+	"editMessageCaption": "caption",
+}
+
+// Prefix is what Tag puts in front of sent text ("" without a tag).
+func (c Client) Prefix() string {
+	if c.Tag == "" {
+		return ""
+	}
+	return "[" + c.Tag + "] "
+}
+
+// tag adds the machine prefix to method's text field (a copy; params is
+// left alone). Poll questions stay within Telegram's 300 characters.
+func (c Client) tag(method string, get func(string) string, set func(string, string)) {
+	field, ok := taggedField[method]
+	if !ok || c.Tag == "" {
+		return
+	}
+	v := get(field)
+	if v == "" || strings.HasPrefix(v, c.Prefix()) {
+		return
+	}
+	v = c.Prefix() + v
+	if method == "sendPoll" {
+		if r := []rune(v); len(r) > 300 {
+			v = string(r[:300])
+		}
+	}
+	set(field, v)
 }
 
 // Call POSTs params to method with the given timeout. Network failures return
@@ -46,6 +87,14 @@ type Client struct {
 func (c Client) Call(ctx context.Context, method string, params url.Values, timeout time.Duration) (Response, error) {
 	if c.Disabled {
 		return Response{Body: map[string]any{}}, nil
+	}
+	if c.Tag != "" {
+		copied := url.Values{}
+		for k, v := range params {
+			copied[k] = append([]string(nil), v...)
+		}
+		params = copied
+		c.tag(method, params.Get, params.Set)
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -164,6 +213,14 @@ func (c Client) Upload(ctx context.Context, method string, fields map[string]str
 	defer f.Close()
 	if c.Disabled {
 		return Response{Body: map[string]any{}}, nil
+	}
+	if c.Tag != "" {
+		copied := make(map[string]string, len(fields))
+		for k, v := range fields {
+			copied[k] = v
+		}
+		fields = copied
+		c.tag(method, func(k string) string { return fields[k] }, func(k, v string) { fields[k] = v })
 	}
 
 	var body bytes.Buffer

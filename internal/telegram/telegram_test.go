@@ -109,3 +109,43 @@ func TestFilePathAndDownload(t *testing.T) {
 		t.Error("failed download left a file behind")
 	}
 }
+
+func TestTagMarksOnlySentText(t *testing.T) {
+	got := map[string]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.ParseMultipartForm(1 << 20)
+		method := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		got[method] = r.FormValue("text") + r.FormValue("question") + r.FormValue("caption") + r.FormValue("offset")
+		w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+	c := Client{Token: "T", BaseURL: srv.URL, Tag: "mac"}
+	ctx := context.Background()
+	params := url.Values{"text": {"hello"}}
+	c.Call(ctx, "sendMessage", params, time.Second)
+	if got["sendMessage"] != "[mac] hello" {
+		t.Errorf("text = %q, want [mac] hello", got["sendMessage"])
+	}
+	c.Call(ctx, "sendMessage", url.Values{"text": {"[mac] already"}}, time.Second)
+	c.Call(ctx, "sendPoll", url.Values{"question": {strings.Repeat("q", 300)}}, time.Second)
+	c.Call(ctx, "getUpdates", url.Values{"offset": {"5"}}, time.Second)
+	photo := filepath.Join(t.TempDir(), "p.png")
+	os.WriteFile(photo, []byte("x"), 0o644)
+	c.Upload(ctx, "sendPhoto", map[string]string{"caption": "a screenshot"}, "photo", photo, time.Second)
+
+	if got["sendMessage"] != "[mac] already" {
+		t.Errorf("no double tag: %q", got["sendMessage"])
+	}
+	if params.Get("text") != "hello" {
+		t.Error("caller's params were changed")
+	}
+	if q := got["sendPoll"]; !strings.HasPrefix(q, "[mac] ") || len([]rune(q)) != 300 {
+		t.Errorf("poll question %d chars, prefix %q", len([]rune(q)), q[:6])
+	}
+	if got["getUpdates"] != "5" {
+		t.Errorf("getUpdates changed: %q", got["getUpdates"])
+	}
+	if got["sendPhoto"] != "[mac] a screenshot" {
+		t.Errorf("caption = %q", got["sendPhoto"])
+	}
+}
