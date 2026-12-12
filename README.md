@@ -12,54 +12,132 @@ needs it to build or run.
 
 ## Install (first time, any OS)
 
-**1. Make a Telegram bot** (once): in Telegram, message `@BotFather`, send
-`/newbot`, and copy the token it gives you. Then send any message (e.g. `hi`) to
-your new bot, open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a
-browser, and copy `"chat":{"id":...}`. That number is your chat id.
+You need: a Telegram account, a coding agent (Claude Code, Codex or Cursor) and
+a terminal. Nothing else.
 
-**2. Add tether to your project.** In a terminal, from your project's root folder:
+### 1. Make a Telegram bot (once)
 
-macOS / Linux:
+1. In Telegram, message `@BotFather`, send `/newbot` and follow the prompts.
+   Copy the **token** it gives you (looks like `123456:ABC-...`).
+2. Send any message (e.g. `hi`) to your new bot.
+3. Open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser (put your
+   token in place of `<TOKEN>`) and copy the number after `"chat":{"id":`.
+   That is your **chat id**.
+
+### 2. Open a terminal in your project folder
+
+tether lives inside a project, so start from that project's root folder, not
+your home folder.
+
+**Windows** (PowerShell): in File Explorer, Shift + right-click the project
+folder and pick **Open in Terminal**. Or open PowerShell and go there:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | sh
+cd ~\Desktop\myproject
 ```
 
-Windows (PowerShell):
+(`~\Desktop` is `C:\Users\<you>\Desktop`. If it says the path does not exist,
+your Desktop is synced to OneDrive: use `cd ~\OneDrive\Desktop\myproject`.)
+No project yet? `mkdir myproject; cd myproject`.
+
+**macOS / Linux**:
+
+```
+cd ~/path/to/myproject
+```
+
+Check where you are with `pwd`.
+
+### 3. Install tether
+
+**Windows** (PowerShell):
 
 ```
 irm https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.ps1 | iex
 ```
 
-This downloads the right build for your computer into `./tether`. Any folder
-name works: `sh -s -- my-folder` on macOS/Linux, or `$env:TETHER_FOLDER="my-folder"`
-first on Windows; then use that name wherever this README says `tether/`.
-
-**3. Add your Telegram settings.** Create `.env` in your project root (template:
-`tether/.env.example`):
+**macOS / Linux**:
 
 ```
-TELEGRAM_BOT_TOKEN=<token from step 1>
-TELEGRAM_CHAT_ID=<chat id from step 1>
+curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | sh
 ```
 
-Never commit `.env` or paste the token into chat. If your project's `.gitignore`
-does not already list `.env`, add it.
-
-**4. Start and check it** (on Windows write `.\tether\tether` instead of `tether/tether`):
+This downloads the right build for your computer into a `tether` folder in
+your project (`tether.exe` on Windows, `tether` elsewhere, plus `docs/`).
+Check it:
 
 ```
-tether/tether system:start
-tether/tether system:doctor
+.\tether\tether version        # Windows
+tether/tether version          # macOS / Linux
 ```
 
-`system:start` runs a preflight, starts the Telegram listener in the
-background (running it again never starts a second one) and ends with
-`Ready.`; `system:doctor` must say `HEALTHY`. `tether/tether system:stop` stops
-the listener.
+Any folder name works: `$env:TETHER_FOLDER="my-folder"` before the install on
+Windows, or `... | sh -s -- my-folder` on macOS/Linux; then use that name
+wherever this README says `tether/`.
 
-**5. Start the agent.** Open Claude Code, Codex or Cursor in the project root and
-paste:
+### 4. Add your Telegram settings (`.env`)
+
+`.env` goes in the **project root**, next to the `tether` folder (not inside
+it). tether also uses it to find your project root.
+
+```
+myproject/
+  .env          <- here
+  tether/
+  ...your code
+```
+
+**Windows**:
+
+```
+Copy-Item tether\.env.example .env
+notepad .env
+```
+
+**macOS / Linux**:
+
+```
+cp tether/.env.example .env
+nano .env
+```
+
+Set the two lines, then save:
+
+```
+TELEGRAM_BOT_TOKEN=123456:ABC-...
+TELEGRAM_CHAT_ID=123456789
+```
+
+No quotes and no spaces around `=`. Never commit `.env` or paste the token
+into a chat. If your project's `.gitignore` does not already list `.env`, add
+it.
+
+### 5. Check and start
+
+```
+.\tether\tether system:preflight     # Windows
+tether/tether system:preflight       # macOS / Linux
+```
+
+It must end with `Result: READY`. If not, each `PROBLEM:` line comes with a
+`FIX:` line. Without a `.env`, `version`, `list` and `system:preflight` still
+run (preflight names the missing settings); everything that talks to Telegram
+needs it.
+
+Then start the Telegram listener:
+
+```
+.\tether\tether system:start         # Windows
+tether/tether system:start           # macOS / Linux
+```
+
+It runs the preflight again, starts the listener in the background (running it
+again never starts a second one) and ends with `Ready.`. `system:doctor` must
+say `HEALTHY`; `system:stop` stops the listener.
+
+### 6. Start the agent
+
+Open Claude Code, Codex or Cursor **in the project root** and paste:
 
 ```
 Read tether/docs/boot.coder.md and do exactly what it says.
@@ -67,14 +145,27 @@ Read tether/docs/boot.coder.md and do exactly what it says.
 
 From then on you talk to the agent from Telegram.
 
-**Updating:** run the install command again. It replaces the program and the
-docs and keeps your messages, tasks, logs and settings. Check the version with
-`tether/tether version`.
+### Updating
 
-**One bot per running project.** Telegram lets only one listener read a bot at
-a time. If two projects run at once, give each its own bot (its own `.env`), or
-stop the other project's listener first. Two listeners on one bot fight each
-other (Telegram `409` errors) and messages arrive late.
+Run the install command from step 3 again, in the same folder. It replaces the
+program and the docs and keeps your `.env`, messages, tasks, logs and
+settings. Check the version with `tether/tether version`.
+
+### One bot per running computer/project
+
+Telegram lets only one listener read a bot at a time. If tether runs on two
+computers or in two projects at once, give each its own bot (its own `.env`),
+or run `system:stop` on the other one first. Two listeners on one bot fight
+each other (Telegram `409` errors) and messages arrive late.
+
+### Troubleshooting
+
+- **`not found` for `tether\tether`**: you are not in the project root. `cd`
+  to the folder that holds `tether\` and `.env`.
+- **`TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID missing`**: `.env` is not in the
+  project root, or the names are misspelled.
+- **Messages arrive late, `409` in `tether/logs/listen.log`**: another
+  computer or project is reading the same bot (see above).
 
 ## How it works
 
