@@ -322,7 +322,35 @@ func CloseRequest(doc *jsonx.Object) Message {
 		scalarString(closed, "message_id") == latest.String("id") && scalarString(closed, "closed_at") != "" {
 		return nil
 	}
+	// An @close only ends the session it was sent in: one received before the
+	// current coder session started (system:start) is stale.
+	if started, err := time.Parse(time.RFC3339, scalarString(doc, "session_started_at")); err == nil {
+		if got, err := time.Parse(time.RFC3339, latest.String("received_at")); err == nil && got.Before(started) {
+			return nil
+		}
+	}
 	return latest
+}
+
+// DisarmClose marks the outstanding @close (if any) as used, so it cannot
+// carry over into another session. reason says where it was disarmed.
+func DisarmClose(doc *jsonx.Object, reason string) bool {
+	req := CloseRequest(doc)
+	if req == nil {
+		return false
+	}
+	doc.Set("close_request", jsonx.NewObject().
+		Set("message_id", req.String("id")).
+		Set("closed_at", Timestamp(Now())).
+		Set("reason", reason))
+	return true
+}
+
+// StartSession records the start of a coder session and disarms any @close
+// left from an earlier one.
+func StartSession(doc *jsonx.Object) {
+	DisarmClose(doc, "disarmed_at_start")
+	doc.Set("session_started_at", Timestamp(Now()))
 }
 
 // HasUnreadHuman reports an unread message written by the human.

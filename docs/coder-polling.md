@@ -209,7 +209,9 @@ is NOT the command and never arms a close (strict match).
   exists AND no unread messages, no pending/active tasks, no open questions.
   Anything actionable always wins over closing. It stamps `close_request` (by
   message id) so a stale @close never kills a later session; a NEW @close
-  re-arms.
+  re-arms. `system:start` and `system:stop` also disarm any @close still
+  outstanding, and an @close received before the current `system:start`
+  (`session_started_at`) never counts.
 - On `close_now` the poll script has ALREADY killed every tether background
   daemon (main + coach Telegram listeners, auto-respond stand-in; container
   and host) via `system:stop`, so nothing can trigger after the

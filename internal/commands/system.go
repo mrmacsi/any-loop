@@ -208,6 +208,11 @@ func (c SystemStart) Run(in cli.Input, o cli.IO) int {
 	if created, _ := channel.Ensure(c.A.Store.Path); created {
 		o.Line("Channel: created " + c.A.Store.Path + ".")
 	}
+	// A new session: an @close from an earlier one must not end it.
+	c.A.Store.Mutate(func(d *jsonx.Object) error {
+		channel.StartSession(d)
+		return nil
+	})
 
 	o.Line("== Tether bootstrap ==")
 	o.Line("")
@@ -345,6 +350,13 @@ func (c SystemStop) Run(in cli.Input, o cli.IO) int {
 		o.Line("== Tether stop ==")
 	}
 	stopped, left := stopDaemons(c.A, coachOnly, &o)
+	if !coachOnly {
+		// The session ends here: an unconsumed @close must not outlive it.
+		c.A.Store.Mutate(func(d *jsonx.Object) error {
+			channel.DisarmClose(d, "disarmed_at_stop")
+			return nil
+		})
+	}
 	if len(stopped) == 0 {
 		o.Line("No host daemon was running.")
 	} else {
