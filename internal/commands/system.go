@@ -14,6 +14,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/daemons"
 	"github.com/mrmacsi/any-loop/internal/jsonx"
+	"github.com/mrmacsi/any-loop/internal/listener"
 	"github.com/mrmacsi/any-loop/internal/notifier"
 )
 
@@ -351,6 +352,7 @@ func (c SystemStop) Run(in cli.Input, o cli.IO) int {
 	}
 	if !coachOnly {
 		stopAwakeOnStop(c.A, daemonsFor(c.A), in, o)
+		removePresence(c.A, o)
 	}
 	if len(left) == 0 {
 		o.Line("host: stopped")
@@ -607,4 +609,23 @@ func tailLines(path string, n int) []string {
 		}
 	}
 	return out
+}
+
+// removePresence takes this machine off the pinned "Devices online" message
+// (machine mode only), so the count drops as soon as it stops.
+func removePresence(a *app.App, o cli.IO) {
+	machine := a.Machine()
+	if machine == "" {
+		return
+	}
+	creds, err := a.Credentials("coder")
+	if err != nil {
+		return
+	}
+	p := listener.Presence{Client: a.Telegram(creds.Token), ChatID: creds.ChatID, Machine: machine}
+	if err := p.Update(context.Background(), true); err != nil {
+		o.Line("Devices message: could not remove " + machine + " (" + err.Error() + ").")
+		return
+	}
+	o.Line("Devices message: " + machine + " removed.")
 }

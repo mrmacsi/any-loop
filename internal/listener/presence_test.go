@@ -1,0 +1,98 @@
+package listener
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/mrmacsi/any-loop/internal/telegram"
+)
+
+func TestPresenceParseMergeRender(t *testing.T) {
+	now := time.Date(2026, 12, 12, 13, 47, 30, 0, time.UTC)
+	devs := ParsePresence("Devices online: 3\nmac · 13:45 UTC\nwin · 13:40 UTC\nold · 23:58 UTC", now)
+	if len(devs) != 3 || devs[2].at.Day() != 11 {
+		t.Fatalf("parsed %+v (23:58 must be yesterday)", devs)
+	}
+	got := RenderPresence(MergePresence(devs, "lab", now, false))
+	want := "Devices online: 2\nlab · 13:47 UTC\nmac · 13:45 UTC" // win and old are stale
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	if got := RenderPresence(MergePresence(devs, "mac", now, true)); got != "Devices online: 0" {
+		t.Errorf("remove: %q", got)
+	}
+}
+
+// pinBot is a chat with one pinned message, as getChat reports it.
+type pinBot struct {
+	mu     sync.Mutex
+	nextID int
+	texts  map[int]string
+	pinned int
+	sends  int
+}
+
+func (b *pinBot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	reply := func(v any) { json.NewEncoder(w).Encode(map[string]any{"ok": true, "result": v}) }
+	switch r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:] {
+	case "getChat":
+		res := map[string]any{"id": 42}
+		if b.pinned != 0 {
+			res["pinned_message"] = map[string]any{"message_id": b.pinned, "text": b.texts[b.pinned]}
+		}
+		reply(res)
+	case "sendMessage":
+		b.nextID++
+		b.sends++
+		b.texts[b.nextID] = r.Form.Get("text")
+		reply(map[string]any{"message_id": b.nextID})
+	case "editMessageText":
+		id, _ := strconv.Atoi(r.Form.Get("message_id"))
+		b.texts[id] = r.Form.Get("text")
+		reply(true)
+	case "pinChatMessage":
+		b.pinned, _ = strconv.Atoi(r.Form.Get("message_id"))
+		reply(true)
+	}
+}
+
+func TestPresenceTwoMachines(t *testing.T) {
+	bot := &pinBot{texts: map[int]string{}}
+	srv := httptest.NewServer(bot)
+	defer srv.Close()
+	client := telegram.Client{Token: "T", BaseURL: srv.URL}
+	mac := Presence{Client: client, ChatID: "42", Machine: "mac"}
+	win := Presence{Client: client, ChatID: "42", Machine: "win"}
+	win.Client.Tag = "win" // the shared message must still carry no tag
+	ctx := context.Background()
+
+	if err := mac.Update(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := win.Update(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	text := bot.texts[bot.pinned]
+	if !strings.HasPrefix(text, "Devices online: 2\nmac · ") || !strings.Contains(text, "\nwin · ") {
+		t.Fatalf("pinned = %q", text)
+	}
+	if bot.sends != 1 {
+		t.Errorf("sent %d messages, want 1 (the second machine edits it)", bot.sends)
+	}
+	if err := mac.Update(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	if text := bot.texts[bot.pinned]; !strings.HasPrefix(text, "Devices online: 1\nwin · ") {
+		t.Errorf("after mac stops: %q", text)
+	}
+}

@@ -234,6 +234,17 @@ Then start each message with the computer it is for:
 - **Replying** to a machine's message needs no tag: it goes to the machine
   that wrote it. Use this for photos and voice notes.
 - Everything a machine sends starts with its name: `[mac] ...`, `[win] ...`.
+- **How many are connected:** the chat keeps one pinned message, updated by
+  each running machine about once a minute:
+
+  ```
+  Devices online: 2
+  mac · 13:47 UTC
+  win · 13:46 UTC
+  ```
+
+  `system:stop` takes a machine off at once; one that crashes or loses its
+  network drops off after 3 minutes.
 - `@tasks`, `@pending`, `@completed`, `@close` and `@supervisor` go to every
   machine.
 - Each machine reads briefly instead of holding the connection, and

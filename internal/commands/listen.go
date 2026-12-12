@@ -79,8 +79,19 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		}
 		logf("Machine mode: taking messages tagged @" + l.Machine + "; updates confirmed after " + l.Hold().String() + ".")
 	}
+	var presence *listener.Presence
+	if l.Machine != "" && role != "coach" {
+		presence = &listener.Presence{Client: l.Client, ChatID: l.ChatID, Machine: l.Machine}
+	}
+	var presenceAt time.Time
 	for {
 		stampListener(c.A, role)
+		if presence != nil && time.Since(presenceAt) >= listener.PresenceEvery {
+			if err := presence.Update(context.Background(), false); err != nil {
+				logf("Devices message: " + err.Error())
+			}
+			presenceAt = time.Now()
+		}
 		if written := l.PollOnce(context.Background()); written > 0 {
 			logf("Wrote " + strconv.Itoa(written) + " message(s) into user_communications.")
 		}
