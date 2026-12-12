@@ -112,6 +112,12 @@ from the edges, so a move never lands in the stop corner.
 | Platform | What was run |
 |---|---|
 | Linux X11 (arm64, Xvfb in Docker) | unit tests; moves land where logged; click on bare desktop (button events seen by `xev`); no click over an app window; click on a desktop-typed window; move-only mode; corner stop; Ctrl+C; bad `DISPLAY`; bad arguments |
-| macOS (arm64, real Mac) | read-only checks: screen size, cursor position, menu bar/Dock/window detection, sleep assertions taken and released. The real mouse was **not** moved and nothing was clicked |
-| Windows | builds and `go vet` only, for amd64 and arm64: **not run on a real Windows machine** |
-| Linux amd64, macOS amd64 | builds only (same code as arm64) |
+| macOS (arm64, real Mac) | screen size, cursor position, menu bar/Dock/window detection, visible-area check, sleep assertions taken and released, and one real move (the pointer landed on the logged target). No click was made |
+| Windows (amd64, GitHub's hosted Windows runner, real desktop session) | moves land exactly where logged; with all windows minimised, `click` clicked the empty desktop (UI Automation check passed); over a terminal window every click was skipped. Runs on every push (`.github/workflows/windows-desktop.yml`) |
+| Windows arm64, Linux amd64, macOS amd64 | builds and `go vet` only (same code as the tested architecture) |
+
+Not tested on a real machine: a Windows PC you sit at (only the hosted
+runner), skipping a desktop **icon** on Windows (the runner desktop had none
+under the points tried), a Linux desktop environment (GNOME/KDE) instead of a
+bare X server, and macOS clicks (the Mac test moved the pointer but did not
+click).
