@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -141,7 +142,8 @@ func TestUpdateUnixKeepsUserData(t *testing.T) {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
-	if st, _ := os.Stat(filepath.Join(dir, "tether")); st.Mode().Perm()&0o100 == 0 {
+	// Windows has no executable bit; elsewhere the program must be runnable.
+	if st, _ := os.Stat(filepath.Join(dir, "tether")); runtime.GOOS != "windows" && st.Mode().Perm()&0o100 == 0 {
 		t.Error("new program is not executable")
 	}
 	if read(t, filepath.Join(filepath.Dir(dir), "evil")) != "<missing>" {
