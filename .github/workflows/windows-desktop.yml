@@ -1,0 +1,34 @@
+name: windows-desktop
+
+# Runs the Windows tools on the hosted runner's real desktop session:
+# the awake mouse mover (incl. a click on the empty desktop) and
+# Capture-Window.ps1.
+on:
+  push:
+    branches: [main]
+    paths: ['tools/**', 'internal/awake/**', '.github/workflows/windows-desktop.yml']
+  workflow_dispatch:
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: awake on an empty desktop (move + click)
+        shell: pwsh
+        run: |
+          go build -o awake.exe ./tools/awake
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath .\awake.exe -ArgumentList 'click','interval=1s' -PassThru -WindowStyle Minimized
+          Start-Sleep -Seconds 6
+          Stop-Process -Id $p.Id -Force
+          Get-Content mouse.log
+          if (-not (Select-String -Path mouse.log -Pattern 'move from' -Quiet)) { throw 'no move logged' }
+          if (Select-String -Path mouse.log -Pattern 'error:' -Quiet) { throw 'error logged' }
+      - name: Capture-Window.ps1
+        shell: pwsh
+        run: ./tools/capture-window/test.ps1
