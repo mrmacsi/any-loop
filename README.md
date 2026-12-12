@@ -31,6 +31,11 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.ps1 | iex
 ```
 
+While the repository is private, those URLs need a GitHub login: install the
+[GitHub CLI](https://cli.github.com), run `gh auth login`, then use
+`gh api repos/mrmacsi/any-loop/contents/install.sh -H "Accept: application/vnd.github.raw" | sh`
+(Windows: `... contents/install.ps1 ... | iex`).
+
 This downloads the right build for your computer into `./tether`. Any folder
 name works: `sh -s -- my-folder` on macOS/Linux, or `$env:TETHER_FOLDER="my-folder"`
 first on Windows; then use that name wherever this README says `tether/`.
