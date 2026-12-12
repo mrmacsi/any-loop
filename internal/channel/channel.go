@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
 	"github.com/mrmacsi/any-loop/internal/jsonx"
@@ -259,12 +260,17 @@ func (s Store) MarkRead(ids []string) error {
 	})
 }
 
-// PruneRead drops messages read more than ttl ago. keepID (an unconsumed
-// @close request) is never dropped. Read messages without read_at get one
-// now, so a later pass can age them out.
-func (s Store) PruneRead(ttl time.Duration, keepID string) error {
+// PruneRead drops messages read more than ttl ago (a negative ttl drops every
+// read message). An unconsumed @close request is never dropped, so pruning
+// cannot silently cancel a close. Read messages without read_at get one now,
+// so a later pass can age them out.
+func (s Store) PruneRead(ttl time.Duration) error {
 	return s.Mutate(func(doc *jsonx.Object) error {
 		msgs := NormalizeMessages(mustGet(doc, "user_communications"))
+		keepID := ""
+		if req := CloseRequest(doc); req != nil {
+			keepID = req.String("id")
+		}
 		now := Now()
 		var kept []Message
 		for _, m := range msgs {
@@ -286,6 +292,40 @@ func (s Store) PruneRead(ttl time.Duration, keepID string) error {
 		doc.Set("user_communications", toAny(kept))
 		return nil
 	})
+}
+
+var closeCommand = regexp.MustCompile(`(?i)^@close[\s?!.]*$`)
+
+// IsCloseCommand reports whether text is exactly an @close command.
+func IsCloseCommand(text string) bool { return closeCommand.MatchString(trimSpace(text)) }
+
+// CloseRequest is the latest human @close message, unless that exact message
+// was already honored (close_request.closed_at set for its id).
+func CloseRequest(doc *jsonx.Object) Message {
+	var latest Message
+	for _, m := range NormalizeMessages(mustGet(doc, "user_communications")) {
+		if m.String("author") == "human" && IsCloseCommand(m.String("text")) {
+			latest = m
+		}
+	}
+	if latest == nil {
+		return nil
+	}
+	if closed := doc.Object("close_request"); closed != nil &&
+		scalarString(closed, "message_id") == latest.String("id") && scalarString(closed, "closed_at") != "" {
+		return nil
+	}
+	return latest
+}
+
+// HasUnreadHuman reports an unread message written by the human.
+func HasUnreadHuman(doc *jsonx.Object) bool {
+	for _, m := range Unread(doc) {
+		if m.String("author") == "human" {
+			return true
+		}
+	}
+	return false
 }
 
 func manualID(text string) string {

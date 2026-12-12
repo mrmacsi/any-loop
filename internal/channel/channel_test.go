@@ -144,14 +144,34 @@ func TestMarkReadAndPrune(t *testing.T) {
 		t.Error("MarkRead(nil) should mark everything read")
 	}
 
+	s.AppendMessage("close", "@close!", "", "human")
+	s.MarkRead(nil)
 	fixedClock(t, "2026-12-12T00:05:00Z")
-	if err := s.PruneRead(60*time.Second, "b"); err != nil {
+	if err := s.PruneRead(60 * time.Second); err != nil {
 		t.Fatal(err)
 	}
 	doc, _ = s.Read()
 	msgs := NormalizeMessages(mustGet(doc, "user_communications"))
-	if len(msgs) != 1 || msgs[0].String("id") != "b" {
-		t.Errorf("after prune: %d messages, want only the kept close request", len(msgs))
+	if len(msgs) != 1 || msgs[0].String("id") != "close" {
+		t.Errorf("after prune: %d messages, want only the unconsumed close request", len(msgs))
+	}
+
+	s.Mutate(func(d *jsonx.Object) error {
+		d.Set("close_request", jsonx.NewObject().Set("message_id", "close").Set("closed_at", "2026-12-12T00:04:00+00:00"))
+		return nil
+	})
+	s.PruneRead(-time.Second)
+	doc, _ = s.Read()
+	if n := len(doc.Array("user_communications")); n != 0 {
+		t.Errorf("an honored close request should age out, %d left", n)
+	}
+}
+
+func TestCloseCommandDetection(t *testing.T) {
+	for text, want := range map[string]bool{"@close": true, " @CLOSE. ": true, "@close!?": true, "please @close": false, "@closed": false} {
+		if got := IsCloseCommand(text); got != want {
+			t.Errorf("IsCloseCommand(%q) = %v", text, got)
+		}
 	}
 }
 
