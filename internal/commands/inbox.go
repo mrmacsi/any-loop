@@ -23,6 +23,7 @@ func All(a *app.App) []cli.Command {
 	return []cli.Command{
 		InboxRead{a},
 		HumanMessage{a},
+		StateWrite{a},
 	}
 }
 
