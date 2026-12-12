@@ -1,0 +1,101 @@
+package commands
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/mrmacsi/any-loop/internal/app"
+	"github.com/mrmacsi/any-loop/internal/channel"
+	"github.com/mrmacsi/any-loop/internal/cli"
+	"github.com/mrmacsi/any-loop/internal/listener"
+	"github.com/mrmacsi/any-loop/internal/poll"
+)
+
+// SystemListen is system:listen, the Telegram listener daemon.
+type SystemListen struct{ A *app.App }
+
+func (SystemListen) Name() string { return "system:listen" }
+func (SystemListen) Description() string {
+	return "Telegram getUpdates daemon mirroring messages into the channel (--once, --interval=, --role=)."
+}
+func (SystemListen) Usage() string {
+	return "php .tether/tether system:listen [--once] [--interval=5] [--role=coder|coach]"
+}
+
+func (c SystemListen) Run(in cli.Input, o cli.IO) int {
+	once := in.Has("once")
+	interval := poll.PHPInt(in.Flag("interval", ""))
+	if interval == 0 {
+		interval = 5
+	}
+	if interval < 1 {
+		interval = 1
+	}
+	role := in.Flag("role", "")
+	if role == "" {
+		role = c.A.Role()
+	}
+	creds, err := c.A.Credentials(role)
+	if err != nil {
+		o.Error(err.Error())
+		return cli.Error
+	}
+
+	logger := c.A.Log
+	logger.Echo = o.Stdout
+	logf := func(m string) { logger.Log(m) }
+
+	path := c.A.Store.Path
+	if created, _ := channel.Ensure(path); created {
+		logf("Created a clean channel file: " + path)
+	}
+	logf("Listening for Telegram messages (chat " + creds.ChatID + ", role " + role + "). Channel: " + path)
+
+	l := listener.Listener{
+		Client:      c.A.Telegram(creds.Token),
+		ChatID:      creds.ChatID,
+		Role:        role,
+		CoachHandle: coachHandle(c.A),
+		Store:       c.A.Store,
+		Layout:      c.A.Layout,
+		OffsetFile:  c.A.Layout.OffsetFile(c.A.Env.Get),
+		Log:         logf,
+		Env:         c.A.Env.Get,
+	}
+	for {
+		stampListener(c.A, role)
+		if written := l.PollOnce(context.Background()); written > 0 {
+			logf("Wrote " + strconv.Itoa(written) + " message(s) into user_communications.")
+		}
+		c.A.Store.PruneRead(60 * time.Second)
+		if once {
+			return cli.OK
+		}
+		time.Sleep(time.Duration(interval) * time.Second)
+	}
+}
+
+// coachHandle is TELEGRAM_COACH_HANDLE lowercased with a leading @, or "".
+func coachHandle(a *app.App) string {
+	h, _ := a.Env.Get("TELEGRAM_COACH_HANDLE")
+	h = strings.ToLower(strings.TrimSpace(h))
+	if h == "" || strings.HasPrefix(h, "@") {
+		return h
+	}
+	return "@" + h
+}
+
+// stampListener writes the heartbeat system:doctor reads, so a listener in
+// another container still counts as running.
+func stampListener(a *app.App, role string) {
+	if role != "coach" {
+		role = "coder"
+	}
+	file := filepath.Join(a.Layout.RuntimeDir(), "listener-"+role+".alive")
+	os.MkdirAll(filepath.Dir(file), 0o775)
+	os.WriteFile(file, []byte(strconv.FormatInt(time.Now().Unix(), 10)), 0o644)
+}

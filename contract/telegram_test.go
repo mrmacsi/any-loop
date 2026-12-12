@@ -17,6 +17,7 @@ type fakeTelegram struct {
 	mu        sync.Mutex
 	calls     []string
 	messageID int
+	updates   [][]byte // queued getUpdates batches (JSON arrays)
 }
 
 func newFakeTelegram() *fakeTelegram {
@@ -25,9 +26,24 @@ func newFakeTelegram() *fakeTelegram {
 	return f
 }
 
+// queue adds one getUpdates batch (a JSON array of updates).
+func (f *fakeTelegram) queue(batch string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.updates = append(f.updates, []byte(batch))
+}
+
 func (f *fakeTelegram) handle(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	if strings.HasPrefix(r.URL.Path, "/file/") {
+		file := r.URL.Path[strings.Index(r.URL.Path[1:], "/")+2:]
+		file = file[strings.Index(file, "/")+1:]
+		f.calls = append(f.calls, "-> download "+file)
+		io.WriteString(w, "FILE:"+file)
+		return
+	}
 
 	method := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
 	token := strings.TrimPrefix(strings.Split(strings.TrimPrefix(r.URL.Path, "/"), "/")[0], "bot")
@@ -68,6 +84,23 @@ func (f *fakeTelegram) handle(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`)
 		return
 	}
+	switch method {
+	case "getUpdates":
+		batch := []byte("[]")
+		if len(f.updates) > 0 {
+			batch, f.updates = f.updates[0], f.updates[1:]
+		}
+		fmt.Fprintf(w, `{"ok":true,"result":%s}`, batch)
+		return
+	case "getFile":
+		id := params["file_id"]
+		ext := ".jpg"
+		if strings.HasPrefix(id, "v") {
+			ext = ".oga"
+		}
+		fmt.Fprintf(w, `{"ok":true,"result":{"file_path":"files/%s%s"}}`, id, ext)
+		return
+	}
 	f.messageID++
 	switch method {
 	case "sendPoll":
@@ -99,5 +132,6 @@ func withTelegram(env []string, url string) []string {
 		"TELEGRAM_BOT_TOKEN=coder-token",
 		"TELEGRAM_SUPERVISOR_BOT_TOKEN=supervisor-token",
 		"TELEGRAM_CHAT_ID=42",
+		"TETHER_WHISPER_BIN=/nonexistent/whisper-cli",
 	)
 }

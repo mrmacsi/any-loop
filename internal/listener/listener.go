@@ -1,0 +1,600 @@
+// Package listener mirrors Telegram into the channel: one getUpdates batch at
+// a time, with poll votes turned into answers, images and voice notes saved
+// to the inbox, reply context folded in, @tasks/@pending/@completed answered
+// directly, and coach/coder routing in a shared group.
+package listener
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/mrmacsi/any-loop/internal/channel"
+	"github.com/mrmacsi/any-loop/internal/checklist"
+	"github.com/mrmacsi/any-loop/internal/jsonx"
+	"github.com/mrmacsi/any-loop/internal/notifier"
+	"github.com/mrmacsi/any-loop/internal/paths"
+	"github.com/mrmacsi/any-loop/internal/questions"
+	"github.com/mrmacsi/any-loop/internal/tasks"
+	"github.com/mrmacsi/any-loop/internal/telegram"
+)
+
+// Listener reads one bot's updates for one chat.
+type Listener struct {
+	Client      telegram.Client
+	ChatID      string
+	Role        string // coder (default) or coach
+	CoachHandle string // lowercase "@handle", "" disables @mention routing
+	Store       channel.Store
+	Layout      paths.Layout
+	OffsetFile  string
+	Log         func(string)
+	Env         func(string) (string, bool)
+}
+
+type msg = map[string]any
+
+// PollOnce fetches one batch and returns how many messages it wrote.
+func (l Listener) PollOnce(ctx context.Context) int {
+	offset := l.readOffset()
+	resp, err := l.Client.Call(ctx, "getUpdates", url.Values{
+		"offset":          {strconv.Itoa(offset + 1)},
+		"timeout":         {"30"},
+		"allowed_updates": {`["message","poll_answer"]`},
+	}, 40*time.Second)
+	if err != nil {
+		l.Log("Poll failed: " + err.Error())
+		return 0
+	}
+	if resp.Status == 429 {
+		retry := 5
+		if p, ok := resp.Body["parameters"].(map[string]any); ok {
+			if n, ok := p["retry_after"].(float64); ok {
+				retry = int(n)
+			}
+		}
+		l.Log(fmt.Sprintf("Rate limited. Sleeping %ds.", retry))
+		time.Sleep(time.Duration(max(1, retry)) * time.Second)
+		return 0
+	}
+	if !resp.OK {
+		l.Log(fmt.Sprintf("getUpdates non-2xx: HTTP %d", resp.Status))
+		return 0
+	}
+
+	updates, _ := resp.Body["result"].([]any)
+	written := 0
+	for _, u := range updates {
+		update, _ := u.(map[string]any)
+		updateID := intOf(update["update_id"])
+
+		if pa, ok := update["poll_answer"].(map[string]any); ok {
+			if l.Role != "coach" && l.handlePollAnswer(pa) {
+				written++
+			}
+			continue
+		}
+
+		message, _ := update["message"].(map[string]any)
+		chat, _ := message["chat"].(map[string]any)
+		if strOf(chat["id"]) != l.ChatID {
+			continue
+		}
+		if strOf(chat["type"]) != "private" {
+			coachAddressed := l.coachAddressed(message)
+			if (l.Role == "coach") != coachAddressed {
+				continue
+			}
+		}
+
+		reply, _ := message["reply_to_message"].(map[string]any)
+		image := l.extractImage(ctx, updateID, message)
+		if image == "" && reply != nil {
+			image = l.extractImage(ctx, updateID, reply)
+		}
+
+		text, hasText := textOf(message)
+		if image != "" && (!hasText || text == "") {
+			text, hasText = "[image]", true
+		}
+
+		audioSource, audioFromReply := message, false
+		if !hasAudio(message) && reply != nil && hasAudio(reply) {
+			audioSource, audioFromReply = reply, true
+		}
+		if hasAudio(audioSource) {
+			if transcript := l.extractVoice(ctx, updateID, audioSource); transcript != "" {
+				caption := ""
+				if hasText && text != "" && text != "[image]" {
+					caption = text + " — "
+				}
+				text, hasText = "[voice] "+caption+transcript, true
+			}
+		}
+
+		if !audioFromReply && reply != nil {
+			if quoted := replyContext(reply); quoted != "" {
+				if hasText && text != "" && text != "[image]" {
+					text += ` (in reply to: "` + quoted + `")`
+				} else {
+					prefix := ""
+					if text == "[image]" {
+						prefix = "[image] "
+					}
+					text, hasText = prefix+`(in reply to: "`+quoted+`")`, true
+				}
+			}
+		}
+
+		if image != "" && hasText && !strings.Contains(text, image) {
+			text += " [image: " + image + "]"
+		}
+		if !hasText || text == "" {
+			continue
+		}
+
+		if l.Role != "coach" {
+			if scope := StatusCommand(text); scope != "" {
+				sender := notifier.Sender{Client: l.Client, ChatID: l.ChatID}
+				sent := 0
+				for _, report := range l.reportMessages(scope) {
+					if ok, _, err := sender.SendTextChunks(ctx, report); err != nil || !ok {
+						break
+					}
+					sent++
+				}
+				l.Log(fmt.Sprintf("Answered @%s command (update %d): %d message(s).", scope, updateID, sent))
+				continue
+			}
+		}
+
+		if err := l.Store.AppendMessage(strconv.Itoa(updateID), text, image, "human"); err == nil {
+			written++
+			if l.Role != "coach" {
+				l.removeQuestionsAnsweredByText(text)
+			}
+		}
+	}
+
+	l.writeOffset(NextOffset(offset, updates))
+	return written
+}
+
+// NextOffset is the highest update_id in this batch, or stored when empty
+// (Telegram may restart ids lower after a quiet week).
+func NextOffset(stored int, updates []any) int {
+	if len(updates) == 0 {
+		return stored
+	}
+	best := 0
+	for i, u := range updates {
+		m, _ := u.(map[string]any)
+		id := intOf(m["update_id"])
+		if i == 0 || id > best {
+			best = id
+		}
+	}
+	return best
+}
+
+var statusCommand = regexp.MustCompile(`(?i)^@(tasks|pending|completed)[\s?!.]*$`)
+
+// StatusCommand returns tasks, pending or completed for a bare status
+// command, else "".
+func StatusCommand(text string) string {
+	m := statusCommand.FindStringSubmatch(strings.TrimSpace(text))
+	if m == nil {
+		return ""
+	}
+	return strings.ToLower(m[1])
+}
+
+// reportMessages is a header plus one checklist-style message per task.
+func (l Listener) reportMessages(scope string) []string {
+	var doc *jsonx.Object
+	if d, err := l.Store.Read(); err == nil {
+		doc = d
+	} else {
+		doc = jsonx.NewObject()
+	}
+	return ReportMessages(doc, ReadFinished(filepath.Join(l.Layout.RuntimeDir(), "finished_tasks.json")), channel.Now().UTC().Format("2006-01-02"), scope)
+}
+
+// ReportMessages builds the @tasks/@pending/@completed answer.
+func ReportMessages(doc *jsonx.Object, finished []any, today, scope string) []string {
+	queue, _ := doc.Get("tasks")
+	ts := tasks.Normalize(queue)
+	var doneToday []*jsonx.Object
+	for _, r := range finished {
+		rec, ok := r.(*jsonx.Object)
+		if !ok {
+			continue
+		}
+		at := rec.String("completed_at")
+		if at == "" {
+			at = rec.String("ended_at")
+		}
+		if t, err := time.Parse(time.RFC3339, at); err == nil && t.UTC().Format("2006-01-02") == today {
+			doneToday = append(doneToday, rec)
+		}
+	}
+	var header string
+	switch scope {
+	case "pending":
+		header = fmt.Sprintf("Pending tasks — %d in queue.", len(ts))
+	case "completed":
+		header = fmt.Sprintf("Completed today — %d task(s).", len(doneToday))
+	default:
+		header = fmt.Sprintf("Tasks report — %d in queue, %d completed today.", len(ts), len(doneToday))
+	}
+	out := []string{header}
+	if scope != "completed" {
+		for _, t := range ts {
+			out = append(out, checklist.RenderLine(t.String("description"), t.String("status"), ""))
+		}
+	}
+	if scope != "pending" {
+		for _, rec := range doneToday {
+			out = append(out, checklist.RenderLine(questions.Cast(get(rec, "description")), "completed", questions.Cast(get(rec, "result"))))
+		}
+	}
+	return out
+}
+
+// ReadFinished reads the finished-tasks log; empty when missing or unparseable.
+func ReadFinished(path string) []any {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	v, err := jsonx.Decode(raw)
+	if err != nil {
+		return nil
+	}
+	if list, ok := v.([]any); ok {
+		return list
+	}
+	return nil
+}
+
+// handlePollAnswer turns a vote into "Q<id>: <key>  (<label>)" and removes
+// the answered question.
+func (l Listener) handlePollAnswer(pa map[string]any) bool {
+	pollID := strOf(pa["poll_id"])
+	options, _ := pa["option_ids"].([]any)
+	if pollID == "" || len(options) == 0 {
+		return false // vote retracted
+	}
+	statePath := filepath.Join(l.Layout.RuntimeDir(), "poll_state.json")
+	state := notifier.LoadPollState(statePath)
+	meta := state.Object(pollID)
+	if meta == nil {
+		return false
+	}
+	idx := intOf(options[0])
+	keys, labels := meta.Array("keys"), meta.Array("labels")
+	if idx < 0 || idx >= len(keys) {
+		return false
+	}
+	key := questions.Cast(keys[idx])
+	label := ""
+	if idx < len(labels) {
+		label = questions.Cast(labels[idx])
+	}
+	qid := questions.Cast(get(meta, "question_id"))
+
+	text := key
+	if qid != "" {
+		text = "Q" + qid + ": " + key
+	}
+	if label != "" {
+		text += "  (" + label + ")"
+	}
+	err := l.Store.AppendMessage(fmt.Sprintf("pollans-%s-%d", pollID, idx), text, "", "human")
+
+	meta.Set("answered", true).Set("answer_key", key)
+	if b, e := jsonx.Pretty(state); e == nil {
+		os.WriteFile(statePath, append(b, '\n'), 0o644)
+	}
+	if err == nil && qid != "" {
+		l.removeQuestion(qid)
+	}
+	return err == nil
+}
+
+// removeQuestion drops the first question with id qid (normalizing the list).
+func (l Listener) removeQuestion(qid string) bool {
+	removed := false
+	l.Store.Mutate(func(doc *jsonx.Object) error {
+		var kept []any
+		for _, q := range questions.Normalize(get(doc, "questions_for_user")) {
+			if !removed && questions.Cast(get(q, "id")) == qid {
+				removed = true
+				continue
+			}
+			kept = append(kept, q)
+		}
+		if removed {
+			if kept == nil {
+				kept = []any{}
+			}
+			doc.Set("questions_for_user", kept)
+		}
+		return nil
+	})
+	return removed
+}
+
+// removeQuestionsAnsweredByText resolves questions answered by a typed
+// "Q<id>: <key>" for one of their option keys.
+func (l Listener) removeQuestionsAnsweredByText(text string) int {
+	doc, err := l.Store.Read()
+	if err != nil {
+		return 0
+	}
+	removed := 0
+	for _, q := range questions.Normalize(get(doc, "questions_for_user")) {
+		qid := questions.Cast(get(q, "id"))
+		if qid == "" {
+			continue
+		}
+		opts := notifier.QuestionOptions(q)
+		if len(opts) == 0 {
+			continue
+		}
+		re := regexp.MustCompile(`(?i)\bQ` + regexp.QuoteMeta(qid) + `\s*[:=.\-]?\s*([a-z0-9]+)\b`)
+		m := re.FindStringSubmatch(text)
+		if m == nil {
+			continue
+		}
+		answer := strings.ToLower(m[1])
+		match := false
+		for _, o := range opts {
+			if strings.ToLower(o.Key) == answer {
+				match = true
+				break
+			}
+		}
+		if match && l.removeQuestion(qid) {
+			removed++
+		}
+	}
+	return removed
+}
+
+func (l Listener) coachAddressed(message map[string]any) bool {
+	if l.CoachHandle == "" {
+		return false
+	}
+	if text, ok := textOf(message); ok && text != "" && strings.Contains(strings.ToLower(text), l.CoachHandle) {
+		return true
+	}
+	reply, _ := message["reply_to_message"].(map[string]any)
+	from, _ := reply["from"].(map[string]any)
+	if user, ok := from["username"].(string); ok && user != "" {
+		return strings.ToLower(user) == strings.TrimPrefix(l.CoachHandle, "@")
+	}
+	return false
+}
+
+// extractImage downloads a photo or image document into the inbox and
+// returns its path relative to the project root.
+func (l Listener) extractImage(ctx context.Context, updateID int, message map[string]any) string {
+	fileID, ext := "", "jpg"
+	if photos, ok := message["photo"].([]any); ok && len(photos) > 0 {
+		largest, _ := photos[len(photos)-1].(map[string]any)
+		fileID, _ = largest["file_id"].(string)
+	} else if doc, ok := message["document"].(map[string]any); ok && strings.HasPrefix(strOf(doc["mime_type"]), "image/") {
+		fileID, _ = doc["file_id"].(string)
+		if name := strOf(doc["file_name"]); strings.Contains(name, ".") {
+			ext = strings.ToLower(strings.TrimPrefix(filepath.Ext(name), "."))
+		}
+	}
+	if fileID == "" {
+		return ""
+	}
+	filePath, ok := l.Client.FilePath(ctx, fileID)
+	if !ok {
+		l.Log(fmt.Sprintf("getFile failed for update %d.", updateID))
+		return ""
+	}
+	if ext == "jpg" && strings.Contains(filePath, ".") {
+		if e := strings.ToLower(strings.TrimPrefix(filepath.Ext(filePath), ".")); e != "" {
+			ext = e
+		}
+	}
+	name := fmt.Sprintf("%d.%s", updateID, ext)
+	dest := filepath.Join(l.Layout.InboxDir(), name)
+	if err := l.Client.Download(ctx, filePath, dest); err != nil {
+		l.Log(fmt.Sprintf("Download failed for update %d.", updateID))
+		return ""
+	}
+	l.Log(fmt.Sprintf("Downloaded image for update %d -> %s", updateID, dest))
+	return l.Layout.Path("inbox/" + name)
+}
+
+func hasAudio(m map[string]any) bool {
+	_, v := m["voice"]
+	_, a := m["audio"]
+	_, n := m["video_note"]
+	return v || a || n
+}
+
+// extractVoice downloads a voice note and transcribes it with a local
+// whisper.cpp; "" when unavailable or empty.
+func (l Listener) extractVoice(ctx context.Context, updateID int, message map[string]any) string {
+	fileID, ext := "", "oga"
+	if v, ok := message["voice"].(map[string]any); ok && v["file_id"] != nil {
+		fileID = strOf(v["file_id"])
+	} else if a, ok := message["audio"].(map[string]any); ok && a["file_id"] != nil {
+		fileID, ext = strOf(a["file_id"]), "mp3"
+		if name := strOf(a["file_name"]); strings.Contains(name, ".") {
+			if e := strings.ToLower(strings.TrimPrefix(filepath.Ext(name), ".")); e != "" {
+				ext = e
+			}
+		}
+	} else if vn, ok := message["video_note"].(map[string]any); ok && vn["file_id"] != nil {
+		fileID, ext = strOf(vn["file_id"]), "mp4"
+	}
+	if fileID == "" {
+		return ""
+	}
+	filePath, ok := l.Client.FilePath(ctx, fileID)
+	if !ok {
+		l.Log(fmt.Sprintf("getFile failed for voice update %d.", updateID))
+		return ""
+	}
+	if strings.Contains(filePath, ".") {
+		if e := strings.ToLower(strings.TrimPrefix(filepath.Ext(filePath), ".")); e != "" {
+			ext = e
+		}
+	}
+	dest := filepath.Join(l.Layout.InboxDir(), fmt.Sprintf("%d.%s", updateID, ext))
+	if err := l.Client.Download(ctx, filePath, dest); err != nil {
+		l.Log(fmt.Sprintf("Download failed for voice update %d.", updateID))
+		return ""
+	}
+	l.Log(fmt.Sprintf("Downloaded voice for update %d -> %s", updateID, dest))
+	transcript := l.transcribe(dest)
+	if transcript == "" {
+		l.Log(fmt.Sprintf("Transcription empty/failed for voice update %d.", updateID))
+		return ""
+	}
+	l.Log(fmt.Sprintf("Transcribed voice update %d (%d chars).", updateID, len([]rune(transcript))))
+	return transcript
+}
+
+var blankAudio = regexp.MustCompile(`(?i)^[\[(](blank_audio|silence)[\])]$`)
+
+func (l Listener) transcribe(path string) string {
+	setting := func(key, def string) string {
+		if v, ok := l.Env(key); ok {
+			return v
+		}
+		return def
+	}
+	bin := setting("TETHER_WHISPER_BIN", "/opt/whisper.cpp/build/bin/whisper-cli")
+	model := setting("TETHER_WHISPER_MODEL", "/opt/whisper-models/ggml-small.bin")
+	threads := setting("TETHER_WHISPER_THREADS", "4")
+	lang := setting("TETHER_WHISPER_LANG", "en")
+	if !isFile(bin) || !isFile(model) {
+		l.Log("whisper.cpp not installed (bin=" + bin + ", model=" + model + "); cannot transcribe.")
+		return ""
+	}
+	wav := strings.TrimSuffix(path, filepath.Ext(path)) + ".16k.wav"
+	if out, err := exec.Command("ffmpeg", "-nostdin", "-y", "-i", path, "-ar", "16000", "-ac", "1", "-f", "wav", wav).CombinedOutput(); err != nil || !isFile(wav) {
+		_ = out
+		l.Log("ffmpeg conversion failed for " + path)
+		return ""
+	}
+	defer os.Remove(wav)
+	n, _ := strconv.Atoi(threads)
+	out, err := exec.Command(bin, "-m", model, "-f", wav, "-t", strconv.Itoa(n), "-l", lang, "-nt", "-np").Output()
+	if err != nil {
+		l.Log("whisper-cli failed.")
+		return ""
+	}
+	var parts []string
+	for _, line := range strings.Split(string(out), "\n") {
+		parts = append(parts, strings.TrimSpace(line))
+	}
+	text := strings.TrimSpace(strings.Join(parts, " "))
+	if text == "" || blankAudio.MatchString(text) {
+		return ""
+	}
+	return text
+}
+
+// replyContext summarizes a quoted message (first 200 characters).
+func replyContext(replied map[string]any) string {
+	if text, ok := textOf(replied); ok && strings.TrimSpace(text) != "" {
+		text = strings.TrimSpace(text)
+		if r := []rune(text); len(r) > 200 {
+			return string(r[:200]) + "…"
+		}
+		return text
+	}
+	switch {
+	case replied["photo"] != nil:
+		return "[image]"
+	case hasAudio(replied):
+		return "[voice note]"
+	case replied["document"] != nil:
+		return "[file]"
+	}
+	return ""
+}
+
+// textOf is the message text, else its caption.
+func textOf(m map[string]any) (string, bool) {
+	if t, ok := m["text"]; ok && t != nil {
+		s, isStr := t.(string)
+		return s, isStr
+	}
+	if c, ok := m["caption"]; ok && c != nil {
+		s, isStr := c.(string)
+		return s, isStr
+	}
+	return "", false
+}
+
+func (l Listener) readOffset() int {
+	raw, err := os.ReadFile(l.OffsetFile)
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(strings.TrimSpace(string(raw)))
+	return n
+}
+
+func (l Listener) writeOffset(n int) {
+	os.MkdirAll(filepath.Dir(l.OffsetFile), 0o775)
+	os.WriteFile(l.OffsetFile, []byte(strconv.Itoa(n)), 0o644)
+}
+
+func intOf(v any) int {
+	switch x := v.(type) {
+	case float64:
+		return int(x)
+	case json.Number:
+		n, _ := x.Int64()
+		return int(n)
+	case string:
+		n, _ := strconv.Atoi(x)
+		return n
+	}
+	return 0
+}
+
+// strOf renders a decoded JSON scalar as PHP's (string) would (ids are numbers).
+func strOf(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case bool:
+		if x {
+			return "1"
+		}
+	}
+	return ""
+}
+
+func get(o *jsonx.Object, key string) any {
+	v, _ := o.Get(key)
+	return v
+}
+
+func isFile(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && st.Mode().IsRegular()
+}

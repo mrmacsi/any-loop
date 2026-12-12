@@ -1,0 +1,717 @@
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, questions_for_user. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Left or right?"
+    },
+    {
+      "asked_at": "<TS>",
+      "id": "q2",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "question": "Yes?"
+    },
+    {
+      "id": "q3",
+      "question": "Open text"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether notify:send --message=Questions for you
+exit=0
+--- stdout
+Telegram notification sent.
+--- telegram
+-> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"a) left\",\"b) right\"]" question="Left or right?"
+-> sendPoll [coder-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"a) yes\",\"b) no\"]" question="Yes?"
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="You can tap a poll option, OR just reply by text.\nFormat: Q<number>: <letter>  (e.g. Qq1: a, Qq2: a).\nAnswer several at once however you like - all on one line or on separate lines."
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Questions for you\n\nQuestions:\nq3. Open text"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Left or right?"
+    },
+    {
+      "asked_at": "<TS>",
+      "id": "q2",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "question": "Yes?"
+    },
+    {
+      "id": "q3",
+      "question": "Open text"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "left",
+      "right"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  },
+  "poll-102": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q2@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 102,
+    "question_id": "q2"
+  }
+}
+
+$ tether task:add Queued work --no-notify
+exit=0
+--- stdout
+Added {T1} (pending): Queued work
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Queued work"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) left",
+        "b) right"
+      ],
+      "question": "Left or right?"
+    },
+    {
+      "asked_at": "<TS>",
+      "id": "q2",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "question": "Yes?"
+    },
+    {
+      "id": "q3",
+      "question": "Open text"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Queued work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Queued work",
+      "hash": "500a03a63ca6372535ea02ca57306ea59c31b325",
+      "message_id": 105,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "left",
+      "right"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  },
+  "poll-102": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q2@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 102,
+    "question_id": "q2"
+  }
+}
+
+$ tether system:listen --once
+exit=0
+--- stdout
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
+[<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
+[<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
+[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
+[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Answered @tasks command (update 510): 2 message(s).
+[<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Wrote 9 message(s) into user_communications.
+--- telegram
+-> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="1" timeout="30"
+-> getFile [coder-token] file_id="big"
+-> download files/big.jpg
+-> getFile [coder-token] file_id="old"
+-> download files/old.jpg
+-> getFile [coder-token] file_id="v1"
+-> download files/v1.oga
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Tasks report — 1 in queue, 0 completed today."
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Queued work"
+-> getFile [coder-token] file_id="doc1"
+-> download files/doc1.jpg
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q3",
+      "question": "Open text",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Queued work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "500",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello"
+    },
+    {
+      "author": "human",
+      "id": "pollans-poll-101-1",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "Qq1: b  (right)"
+    },
+    {
+      "author": "human",
+      "id": "504",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "Qq2: a thanks"
+    },
+    {
+      "author": "human",
+      "id": "505",
+      "image": "<CODE>/inbox/505.jpg",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "look [image: <CODE>/inbox/505.jpg]"
+    },
+    {
+      "author": "human",
+      "id": "506",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "about that (in reply to: \"earlier text\")"
+    },
+    {
+      "author": "human",
+      "id": "507",
+      "image": "<CODE>/inbox/507.jpg",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[image] (in reply to: \"[image]\") [image: <CODE>/inbox/507.jpg]"
+    },
+    {
+      "author": "human",
+      "id": "509",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "group message"
+    },
+    {
+      "author": "human",
+      "id": "511",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello"
+    },
+    {
+      "author": "human",
+      "id": "512",
+      "image": "<CODE>/inbox/512.png",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[image] [image: <CODE>/inbox/512.png]"
+    }
+  ]
+}
+--- logs/listen.log
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
+[<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
+[<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
+[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
+[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Answered @tasks command (update 510): 2 message(s).
+[<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Wrote 9 message(s) into user_communications.
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Queued work",
+      "hash": "500a03a63ca6372535ea02ca57306ea59c31b325",
+      "message_id": 105,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answer_key": "b",
+    "answered": true,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "left",
+      "right"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  },
+  "poll-102": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q2@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 102,
+    "question_id": "q2"
+  }
+}
+--- runtime/telegram_offset.txt
+512
+
+$ tether system:listen --once
+exit=0
+--- stdout
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+--- telegram
+-> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="513" timeout="30"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q3",
+      "question": "Open text",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Queued work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "500",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello"
+    },
+    {
+      "author": "human",
+      "id": "pollans-poll-101-1",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "Qq1: b  (right)"
+    },
+    {
+      "author": "human",
+      "id": "504",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "Qq2: a thanks"
+    },
+    {
+      "author": "human",
+      "id": "505",
+      "image": "<CODE>/inbox/505.jpg",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "look [image: <CODE>/inbox/505.jpg]"
+    },
+    {
+      "author": "human",
+      "id": "506",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "about that (in reply to: \"earlier text\")"
+    },
+    {
+      "author": "human",
+      "id": "507",
+      "image": "<CODE>/inbox/507.jpg",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[image] (in reply to: \"[image]\") [image: <CODE>/inbox/507.jpg]"
+    },
+    {
+      "author": "human",
+      "id": "509",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "group message"
+    },
+    {
+      "author": "human",
+      "id": "511",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hello"
+    },
+    {
+      "author": "human",
+      "id": "512",
+      "image": "<CODE>/inbox/512.png",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[image] [image: <CODE>/inbox/512.png]"
+    }
+  ]
+}
+--- logs/listen.log
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
+[<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
+[<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
+[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
+[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Answered @tasks command (update 510): 2 message(s).
+[<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Wrote 9 message(s) into user_communications.
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Queued work",
+      "hash": "500a03a63ca6372535ea02ca57306ea59c31b325",
+      "message_id": 105,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answer_key": "b",
+    "answered": true,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "left",
+      "right"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  },
+  "poll-102": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q2@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 102,
+    "question_id": "q2"
+  }
+}
+--- runtime/telegram_offset.txt
+512
+
+$ tether inbox:read
+exit=0
+--- stdout
+500	hello
+pollans-poll-101-1	Qq1: b  (right)
+504	Qq2: a thanks
+505	look [image: <CODE>/inbox/505.jpg]	[image: <CODE>/inbox/505.jpg]
+506	about that (in reply to: "earlier text")
+507	[image] (in reply to: "[image]") [image: <CODE>/inbox/507.jpg]	[image: <CODE>/inbox/507.jpg]
+509	group message
+511	hello
+512	[image] [image: <CODE>/inbox/512.png]	[image: <CODE>/inbox/512.png]
+
+(auto-marked read: 500, pollans-poll-101-1, 504, 505, 506, 507, 509, 511, 512)
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q3",
+      "question": "Open text",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Queued work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- logs/listen.log
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
+[<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
+[<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
+[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
+[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Answered @tasks command (update 510): 2 message(s).
+[<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Wrote 9 message(s) into user_communications.
+[<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Queued work",
+      "hash": "500a03a63ca6372535ea02ca57306ea59c31b325",
+      "message_id": 105,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answer_key": "b",
+    "answered": true,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "left",
+      "right"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  },
+  "poll-102": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q2@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 102,
+    "question_id": "q2"
+  }
+}
+--- runtime/telegram_offset.txt
+512
+

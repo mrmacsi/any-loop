@@ -28,8 +28,9 @@ var update = flag.Bool("update", false, "re-record the golden files from the imp
 // step is one CLI call. Args may contain {T1}, {CLI1}, ... placeholders that
 // resolve to the real ids seen earlier in the same scenario.
 type step struct {
-	args  []string
-	stdin string
+	args    []string
+	stdin   string
+	updates string // getUpdates batch the fake Telegram returns next (JSON array)
 }
 
 type scenario struct {
@@ -133,6 +134,28 @@ func scenarios() []scenario {
 			{args: []string{"notify:send", "--role=supervisor", "--message=From the supervisor"}},
 			{args: []string{"task:complete", "{T1}", "--result=shipped"}},
 		}},
+		{name: "listener", telegram: true, steps: []step{
+			{args: []string{"state:write"}, stdin: `{"status":"awaiting_user","questions_for_user":[{"id":"q1","question":"Left or right?","options":["a) left","b) right"],"asked_at":"2026-01-01T00:00:00+00:00"},{"id":"q2","question":"Yes?","options":["yes","no"],"asked_at":"2026-01-01T00:00:00+00:00"},{"id":"q3","question":"Open text"}]}`},
+			{args: []string{"notify:send", "--message=Questions for you"}},
+			{args: []string{"task:add", "Queued work", "--no-notify"}},
+			{args: []string{"system:listen", "--once"}, updates: `[
+				{"update_id":500,"message":{"chat":{"id":42,"type":"private"},"text":"hello"}},
+				{"update_id":501,"message":{"chat":{"id":99,"type":"private"},"text":"wrong chat"}},
+				{"update_id":502,"poll_answer":{"poll_id":"poll-101","option_ids":[1]}},
+				{"update_id":503,"poll_answer":{"poll_id":"poll-999","option_ids":[0]}},
+				{"update_id":504,"message":{"chat":{"id":42,"type":"private"},"text":"Qq2: a thanks"}},
+				{"update_id":505,"message":{"chat":{"id":42,"type":"private"},"caption":"look","photo":[{"file_id":"small"},{"file_id":"big"}]}},
+				{"update_id":506,"message":{"chat":{"id":42,"type":"private"},"text":"about that","reply_to_message":{"text":"earlier text"}}},
+				{"update_id":507,"message":{"chat":{"id":42,"type":"private"},"reply_to_message":{"photo":[{"file_id":"old"}]}}},
+				{"update_id":508,"message":{"chat":{"id":42,"type":"private"},"voice":{"file_id":"v1"}}},
+				{"update_id":509,"message":{"chat":{"id":42,"type":"group"},"text":"group message"}},
+				{"update_id":510,"message":{"chat":{"id":42,"type":"private"},"text":"@Tasks!"}},
+				{"update_id":511,"message":{"chat":{"id":42,"type":"private"},"text":"hello"}},
+				{"update_id":512,"message":{"chat":{"id":42,"type":"private"},"document":{"file_id":"doc1","mime_type":"image/png","file_name":"Shot.PNG"}}}
+			]`},
+			{args: []string{"system:listen", "--once"}},
+			{args: []string{"inbox:read"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
@@ -223,6 +246,9 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		for i, a := range st.args {
 			args[i] = n.resolve(a)
 		}
+		if st.updates != "" && api != nil {
+			api.queue(st.updates)
+		}
 		cmd := exec.Command(impl[0], append(impl[1:], args...)...)
 		cmd.Dir = root
 		cmd.Env = env
@@ -251,7 +277,7 @@ func run(t *testing.T, impl []string, sc scenario) string {
 				fmt.Fprintf(&out, "--- telegram\n%s\n", n.text(strings.Join(calls, "\n")))
 			}
 		}
-		for _, f := range []string{"tether.json", "runtime/finished_tasks.json", "logs/listen.log", "runtime/checklist_state.json", "runtime/poll_state.json"} {
+		for _, f := range []string{"tether.json", "runtime/finished_tasks.json", "logs/listen.log", "runtime/checklist_state.json", "runtime/poll_state.json", "runtime/telegram_offset.txt"} {
 			if raw, err := os.ReadFile(filepath.Join(state, f)); err == nil {
 				fmt.Fprintf(&out, "--- %s\n%s\n", f, n.text(string(raw)))
 			}
@@ -356,6 +382,11 @@ func (n *normalizer) text(s string) string {
 	}
 	for _, root := range []string{n.root, evalSymlinks(n.root)} {
 		s = strings.ReplaceAll(s, root, "<ROOT>")
+	}
+	_, file, _, _ := runtime.Caller(0)
+	code := filepath.Dir(filepath.Dir(file))
+	for _, dir := range []string{code, evalSymlinks(code)} {
+		s = strings.ReplaceAll(s, dir, "<CODE>")
 	}
 	s = reCmd.ReplaceAllString(s, "<CLI>$1")
 	s = reDocs.ReplaceAllString(s, "<DOCS>/$1")
