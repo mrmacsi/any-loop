@@ -151,6 +151,32 @@ Run the install command from step 3 again, in the same folder. It replaces the
 program and the docs and keeps your `.env`, messages, tasks, logs and
 settings. Check the version with `tether/tether version`.
 
+### Uninstalling
+
+From the project root:
+
+1. Stop the listener so no file is in use (if you started the admin page,
+   close it too: Ctrl+C in its window, or end its `tether` process):
+
+   ```
+   .\tether\tether system:stop        # Windows
+   tether/tether system:stop          # macOS / Linux
+   ```
+
+2. Delete the tether folder. It holds the program, the docs and everything
+   tether stored (messages, tasks, logs):
+
+   ```
+   Remove-Item -Recurse -Force tether   # Windows
+   rm -rf tether                        # macOS / Linux
+   ```
+
+3. Delete `.env` too if only tether used it (`Remove-Item .env` /
+   `rm .env`). Your project's code is never touched.
+
+4. Optional: in Telegram, message `@BotFather`, send `/deletebot` and pick the
+   bot, if you no longer need it.
+
 ### One bot per running computer/project
 
 Telegram lets only one listener read a bot at a time. If tether runs on two
