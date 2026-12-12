@@ -18,6 +18,8 @@ type App struct {
 	Env    *env.Env
 	Store  channel.Store
 	Log    logx.Logger
+	// Version is the release this binary was built as ("dev" otherwise).
+	Version string
 }
 
 // New builds the context for the install whose code lives in codeDir.

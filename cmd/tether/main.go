@@ -10,6 +10,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/commands"
+	"github.com/mrmacsi/any-loop/internal/update"
 )
 
 // version is set at release build time (-X main.version=v1.2.3).
@@ -20,7 +21,14 @@ func main() {
 		fmt.Println("tether " + version)
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "update" {
+		os.Args[1] = "system:update"
+	}
+	if exe, err := os.Executable(); err == nil {
+		update.CleanOld(exe) // leftovers of a Windows update
+	}
 	a := app.New(codeDir())
+	a.Version = version
 	k := cli.NewKernel(commands.All(a)...)
 	k.Localize = a.Localize
 	k.CLI = a.Layout.CLI()

@@ -153,9 +153,28 @@ From then on you talk to the agent from Telegram.
 
 ### Updating
 
-Run the install command from step 3 again, in the same folder. It replaces the
-program and the docs and keeps your `.env`, messages, tasks, logs and
-settings. Check the version with `tether/tether version`.
+From the project root:
+
+```
+.\tether\tether update          # Windows
+tether/tether update            # macOS / Linux
+```
+
+It downloads the latest release for your computer, checks it against the
+release checksums, swaps in the new program and docs, and keeps your `.env`,
+messages, tasks, logs and settings. If the listener or the mouse mover was
+running, it restarts them on the new version. Nothing updates by itself: it
+only runs when you type it.
+
+- `tether/tether update --check` only says whether a newer version exists.
+- `tether/tether version` shows the version you have.
+- **Windows:** a running program cannot be overwritten, so the old
+  `tether.exe` is renamed to `tether.exe.old` and deleted the next time
+  tether runs. No reinstall, no admin rights.
+- If an agent is running, tell it to re-read `tether/docs/boot.coder.md`
+  afterwards (the docs may have changed).
+- **v1.0.2 and older** do not have `update` yet: run the install command from
+  step 3 once (same folder; it keeps your data). After that, `update` works.
 
 ### Uninstalling
 
@@ -248,6 +267,7 @@ limitations and the standalone program: [tools/awake/README.md](tools/awake/READ
 ```
 tether/tether system:start | system:stop | system:doctor | system:preflight
 tether/tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
+tether/tether update [--check]                      # update in place to the latest release
 tether/tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
 tether/tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
 tether/tether poll:run | poll:once                  # the agent's wait loop
