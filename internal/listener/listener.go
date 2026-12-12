@@ -126,8 +126,7 @@ func (l Listener) PollOnce(ctx context.Context) int {
 				continue
 			}
 			if route == RouteUntagged {
-				sender := notifier.Sender{Client: l.Client, ChatID: l.ChatID}
-				sender.SendTextChunks(ctx, "Not for me: start the message with @"+l.Machine+" (or reply to one of my messages).")
+				// Silently: the chat must not tell anyone how to address it.
 				l.Log(fmt.Sprintf("Ignored untagged message (update %d).", updateID))
 				continue
 			}

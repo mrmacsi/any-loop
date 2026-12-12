@@ -26,7 +26,7 @@ const DefaultHold = 5 * time.Minute
 const (
 	RouteMine     = "mine"     // for this machine (tag stripped)
 	RouteOther    = "other"    // for another machine: skip quietly
-	RouteUntagged = "untagged" // no tag: ignored, the human is told once
+	RouteUntagged = "untagged" // no tag: ignored silently
 	RouteAll      = "all"      // @tasks/@pending/@completed, @close, @supervisor: every machine
 )
 

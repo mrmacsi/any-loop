@@ -154,18 +154,10 @@ func TestTwoMachinesShareOneBot(t *testing.T) {
 	if got := unreadTexts(t, winStore); len(got) != 2 || got[0] != "open notepad" || !strings.HasPrefix(got[1], `yes (in reply to: "[win] Shall I?")`) {
 		t.Errorf("win took %q", got)
 	}
-	// The untagged message got one notice from each machine, tagged.
-	notices := 0
-	for _, s := range bot.sent {
-		if strings.Contains(s, "Not for me") {
-			notices++
-			if !strings.HasPrefix(s, "[mac] ") && !strings.HasPrefix(s, "[win] ") {
-				t.Errorf("notice without machine tag: %q", s)
-			}
-		}
-	}
-	if notices != 2 {
-		t.Errorf("notices = %d, want 2 (%q)", notices, bot.sent)
+	// The untagged message is ignored without a word: nothing tells a
+	// stranger how to address the bot.
+	if len(bot.sent) != 0 {
+		t.Errorf("sent %q, want nothing", bot.sent)
 	}
 	// Nothing confirmed yet (hold not over): both still see every update.
 	if len(bot.updates) != 4 {

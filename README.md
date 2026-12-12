@@ -229,8 +229,8 @@ Then start each message with the computer it is for:
 @win open the report
 ```
 
-- A message for another machine is skipped quietly; a message with **no
-  tag** is ignored, and each machine answers once with a reminder.
+- A message for another machine, or with **no tag**, is ignored without a
+  reply (nothing in the chat tells anyone how to address the bot).
 - **Replying** to a machine's message needs no tag: it goes to the machine
   that wrote it. Use this for photos and voice notes.
 - Everything a machine sends starts with its name: `[mac] ...`, `[win] ...`.
