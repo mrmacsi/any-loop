@@ -11,6 +11,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/jsonx"
 	"github.com/mrmacsi/any-loop/internal/notifier"
+	"github.com/mrmacsi/any-loop/internal/poll"
 	"github.com/mrmacsi/any-loop/internal/questions"
 	"github.com/mrmacsi/any-loop/internal/supervisor"
 )
@@ -694,4 +695,70 @@ func (s Sup) notify(message, label string, o cli.IO) int {
 	}
 	o.Line("Posted to Telegram via supervisor bot.")
 	return cli.OK
+}
+
+// SystemAutoRespond is system:auto-respond, the stand-in supervisor daemon.
+type SystemAutoRespond struct{ A *app.App }
+
+func (SystemAutoRespond) Name() string { return "system:auto-respond" }
+func (SystemAutoRespond) Description() string {
+	return "Stand-in supervisor daemon: auto-responds to open questions while the human is away."
+}
+func (SystemAutoRespond) Usage() string {
+	return "php .tether/tether system:auto-respond [--once] [--interval=20]"
+}
+
+func clock() string { return channel.Now().UTC().Format("15:04:05") }
+
+// pass answers and removes every open question; -1 when the channel is unreadable.
+func (c SystemAutoRespond) pass(o cli.IO) int {
+	doc, err := c.A.Store.Read()
+	if err != nil {
+		return -1
+	}
+	supervisor.Heartbeat(c.A.Store, "supervisor")
+	if channel.HasUnreadHuman(doc) {
+		return 0
+	}
+	answered := 0
+	for _, q := range questions.Normalize(get(doc, "questions_for_user")) {
+		if q.String("answered_by") == "supervisor" {
+			continue
+		}
+		qid := questions.Cast(get(q, "id"))
+		if qid == "" {
+			continue
+		}
+		if id := supervisor.AutoAnswerAndRemove(c.A.Store, qid); id != "" {
+			answered++
+			o.Line("[" + clock() + "] answered + removed Q" + qid + " -> " + id)
+		}
+	}
+	return answered
+}
+
+func (c SystemAutoRespond) Run(in cli.Input, o cli.IO) int {
+	interval := 20
+	if v := in.Flag("interval", ""); v != "" && strings.Trim(v, "0123456789") == "" {
+		interval = max(1, poll.PHPInt(v))
+	}
+	if in.Has("once") {
+		n := c.pass(o)
+		if n < 0 {
+			o.Error("tether.json missing or unparseable.")
+			return cli.Error
+		}
+		o.Line(fmt.Sprintf("[%s] pass complete — %d answered.", clock(), n))
+		return cli.OK
+	}
+	o.Line(fmt.Sprintf("[%s] auto-respond watching questions_for_user every %ds (Ctrl+C to stop).", clock(), interval))
+	for {
+		n := c.pass(o)
+		if n < 0 {
+			o.Error(fmt.Sprintf("[%s] channel missing/unparseable — retrying in %ds.", clock(), interval))
+		} else if n > 0 {
+			o.Line(fmt.Sprintf("[%s] pass complete — %d answered.", clock(), n))
+		}
+		time.Sleep(time.Duration(interval) * time.Second)
+	}
 }

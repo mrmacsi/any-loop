@@ -414,3 +414,61 @@ func toAny(qs []*jsonx.Object) []any {
 
 // Fingerprint hashes the report's meaningful state (not the elapsed time).
 func Fingerprint(parts ...string) string { return sha(strings.Join(parts, "|")) }
+
+// AutoAnswerText is the stand-in supervisor's answer: the question restated,
+// its options, the best option (the coder's recommendation when given), and
+// an instruction to research and decide.
+func AutoAnswerText(q *jsonx.Object) string {
+	lines := []string{"Question: " + strings.TrimSpace(questions.Cast(get(q, "question")))}
+	if opts := q.Array("options"); len(opts) > 0 {
+		lines = append(lines, "", "Options:")
+		for _, o := range opts {
+			lines = append(lines, "  "+strings.TrimSpace(questions.Cast(o)))
+		}
+	} else if obj := q.Object("options"); obj != nil && obj.Len() > 0 {
+		lines = append(lines, "", "Options:")
+		for _, k := range obj.Keys() {
+			lines = append(lines, "  "+strings.TrimSpace(questions.Cast(get(obj, k))))
+		}
+	}
+	rec := strings.TrimSpace(questions.Cast(get(q, "recommendation")))
+	if rec != "" {
+		lines = append(lines, "", "Best option: "+rec)
+	} else {
+		lines = append(lines, "", "Best option: use your own recommendation/judgement.")
+	}
+	return strings.Join(lines, "\n") + "\n\n" +
+		"Please research the project, look for patterns, and read CODING_RULES.md to find the solution and apply that solution."
+}
+
+// AutoAnswerAndRemove answers one question and drops it in a single locked
+// write; "" when it is gone or a human message is unread.
+func AutoAnswerAndRemove(s channel.Store, qid string) string {
+	id := ""
+	s.Mutate(func(d *jsonx.Object) error {
+		if channel.HasUnreadHuman(d) {
+			return nil
+		}
+		var target *jsonx.Object
+		var remaining []any
+		for _, q := range questions.Normalize(get(d, "questions_for_user")) {
+			if target == nil && questions.Cast(get(q, "id")) == qid {
+				target = q
+				continue
+			}
+			remaining = append(remaining, q)
+		}
+		if target == nil {
+			return nil
+		}
+		t := now()
+		id = "sup-" + sha(qid + t)[:10]
+		appendMessage(d, id, "[supervisor answer to Q"+qid+"] "+AutoAnswerText(target), t)
+		if remaining == nil {
+			remaining = []any{}
+		}
+		d.Set("questions_for_user", remaining)
+		return nil
+	})
+	return id
+}

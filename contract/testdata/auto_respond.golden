@@ -1,0 +1,270 @@
+$ tether system:auto-respond --once
+exit=0
+--- stdout
+[<CLOCK>] pass complete — 0 answered.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, questions_for_user. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "No rec?"
+    },
+    {
+      "answered_by": "supervisor",
+      "id": "q3",
+      "question": "Done"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether human:message hold on
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "No rec?"
+    },
+    {
+      "answered_by": "supervisor",
+      "id": "q3",
+      "question": "Done"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hold on"
+    }
+  ]
+}
+
+$ tether system:auto-respond --once
+exit=0
+--- stdout
+[<CLOCK>] pass complete — 0 answered.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "No rec?"
+    },
+    {
+      "answered_by": "supervisor",
+      "id": "q3",
+      "question": "Done"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "hold on"
+    }
+  ]
+}
+
+$ tether inbox:mark-read all
+exit=0
+--- stdout
+Marked read: all unread.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "No rec?"
+    },
+    {
+      "answered_by": "supervisor",
+      "id": "q3",
+      "question": "Done"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether system:auto-respond --once --interval=5
+exit=0
+--- stdout
+[<CLOCK>] answered + removed Qq1 -> {SUP1}
+[<CLOCK>] answered + removed Qq2 -> {SUP2}
+[<CLOCK>] pass complete — 2 answered.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": "supervisor",
+      "asked_at": null,
+      "human_only": false,
+      "id": "q3",
+      "question": "Done",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "supervisor",
+      "id": "{SUP1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq1] Question: Ship?\n\nOptions:\n  a) yes\n  b) no\n\nBest option: a\n\nPlease research the project, look for patterns, and read CODING_RULES.md to find the solution and apply that solution."
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] Question: No rec?\n\nBest option: use your own recommendation/judgement.\n\nPlease research the project, look for patterns, and read CODING_RULES.md to find the solution and apply that solution."
+    }
+  ]
+}
+

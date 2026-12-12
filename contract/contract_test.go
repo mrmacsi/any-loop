@@ -213,6 +213,14 @@ func scenarios() []scenario {
 			{args: []string{"sup:coder-self-remind"}},
 			{args: []string{"sup:cycle"}},
 		}},
+		{name: "auto_respond", steps: []step{
+			{args: []string{"system:auto-respond", "--once"}},
+			{args: []string{"state:write"}, stdin: `{"status":"awaiting_user","questions_for_user":[{"id":"q1","question":"Ship?","options":["a) yes","b) no"],"recommendation":"a"},{"id":"q2","question":"No rec?"},{"id":"q3","question":"Done","answered_by":"supervisor"}]}`},
+			{args: []string{"human:message", "hold on"}},
+			{args: []string{"system:auto-respond", "--once"}},
+			{args: []string{"inbox:mark-read", "all"}},
+			{args: []string{"system:auto-respond", "--once", "--interval=5"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
@@ -401,6 +409,7 @@ var (
 	// Elapsed time and supervisor message ids depend on the clock.
 	reElapsed  = regexp.MustCompile(`\b\d+m \d+s\b`)
 	reThrottle = regexp.MustCompile(`throttled: \d+s`)
+	reClock    = regexp.MustCompile(`\[\d{2}:\d{2}:\d{2}\]`)
 	// The report fingerprint hashes the (random) task id.
 	reFingerprint = regexp.MustCompile(`"last_report_fingerprint": "[0-9a-f]{40}"`)
 	reSupID       = regexp.MustCompile(`\bsup-(?:rem-)?[0-9a-f]{8,10}\b`)
@@ -465,6 +474,7 @@ func (n *normalizer) text(s string) string {
 	s = reFingerprint.ReplaceAllString(s, `"last_report_fingerprint": "<FP>"`)
 	s = reSupID.ReplaceAllStringFunc(s, func(id string) string { return n.token("SUP", id) })
 	s = reISO.ReplaceAllString(s, "<TS>")
+	s = reClock.ReplaceAllString(s, "[<CLOCK>]")
 	s = reStamp.ReplaceAllString(s, "<TS>")
 	return s
 }
