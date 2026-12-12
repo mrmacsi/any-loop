@@ -4,6 +4,7 @@
 package poll
 
 import (
+	"crypto/sha256"
 	"os"
 	"strconv"
 	"time"
@@ -90,7 +91,7 @@ func (s Service) Run(maxCycles int, heartbeat bool) Result {
 			p := base(nil, pending, cycle, false).Set("self_remind", true).Set("self_remind_anchor", s.Anchor())
 			return s.result(p, 0)
 		}
-		s.waitWithWake(s.waitFor(cycle), s.mtime())
+		s.waitWithWake(s.waitFor(cycle), s.fingerprint())
 	}
 
 	s.MarkSelfReminded()
@@ -317,15 +318,17 @@ func (s Service) slice() time.Duration {
 	return time.Second
 }
 
-func (s Service) mtime() time.Time {
-	st, err := os.Stat(s.Store.Path)
+// fingerprint identifies the channel's current content. It hashes the bytes
+// rather than trusting the modification time, which Windows can report late.
+func (s Service) fingerprint() [32]byte {
+	raw, err := os.ReadFile(s.Store.Path)
 	if err != nil {
-		return time.Time{}
+		return [32]byte{}
 	}
-	return st.ModTime()
+	return sha256.Sum256(raw)
 }
 
-func (s Service) waitWithWake(wait time.Duration, baseline time.Time) {
+func (s Service) waitWithWake(wait time.Duration, baseline [32]byte) {
 	for remaining := wait; remaining > 0; {
 		step := s.slice()
 		if step > remaining {
@@ -333,7 +336,7 @@ func (s Service) waitWithWake(wait time.Duration, baseline time.Time) {
 		}
 		time.Sleep(step)
 		remaining -= step
-		if !s.mtime().Equal(baseline) {
+		if s.fingerprint() != baseline {
 			return
 		}
 	}
