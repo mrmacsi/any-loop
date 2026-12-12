@@ -21,26 +21,26 @@ func TestRoute(t *testing.T) {
 	cases := []struct {
 		text, replied, want, rest string
 	}{
-		{"@mac fix the build", "", RouteMine, "fix the build"},
-		{"@MAC: fix it", "", RouteMine, "fix it"},
-		{"@win fix the build", "", RouteOther, ""},
+		{"@alpha fix the build", "", RouteMine, "fix the build"},
+		{"@ALPHA: fix it", "", RouteMine, "fix it"},
+		{"@beta fix the build", "", RouteOther, ""},
 		{"fix the build", "", RouteUntagged, ""},
-		{"ok do it", "[mac] Which option?", RouteMine, ""},
-		{"ok do it", "[win] Which option?", RouteOther, ""},
+		{"ok do it", "[alpha] Which option?", RouteMine, ""},
+		{"ok do it", "[beta] Which option?", RouteOther, ""},
 		{"@tasks", "", RouteAll, ""},
 		{"@close", "", RouteAll, ""},
 		{"@supervisor what now?", "", RouteAll, ""},
 		{"@macbook hi", "", RouteOther, ""}, // a different machine name, not a prefix match
-		{"email me@mac.com", "", RouteUntagged, ""},
-		{"＠mac full-width at sign", "", RouteMine, "full-width at sign"},
-		{"run the tests @mac please", "", RouteMine, "run the tests please"},
-		{"run the tests @Mac", "", RouteMine, "run the tests"},
-		{"@win and @mac both do it", "", RouteMine, "@win and both do it"},
-		{"run it on @win", "", RouteOther, ""},
+		{"email me@alpha.com", "", RouteUntagged, ""},
+		{"＠alpha full-width at sign", "", RouteMine, "full-width at sign"},
+		{"run the tests @alpha please", "", RouteMine, "run the tests please"},
+		{"run the tests @Alpha", "", RouteMine, "run the tests"},
+		{"@beta and @alpha both do it", "", RouteMine, "@beta and both do it"},
+		{"run it on @beta", "", RouteOther, ""},
 		{"what are the @tasks", "", RouteAll, ""},
 	}
 	for _, c := range cases {
-		rest, got := Route(c.text, c.replied, "mac")
+		rest, got := Route(c.text, c.replied, "alpha")
 		if got != c.want {
 			t.Errorf("Route(%q, %q) = %s, want %s", c.text, c.replied, got, c.want)
 		}
@@ -139,26 +139,26 @@ func TestTwoMachinesShareOneBot(t *testing.T) {
 	bot := &fakeBot{}
 	srv := httptest.NewServer(bot)
 	defer srv.Close()
-	mac, macStore := machineListener(t, srv.URL, "mac", time.Hour)
-	win, winStore := machineListener(t, srv.URL, "win", time.Hour)
+	alpha, alphaStore := machineListener(t, srv.URL, "alpha", time.Hour)
+	beta, betaStore := machineListener(t, srv.URL, "beta", time.Hour)
 
-	bot.add(1, "@mac build the app", "")
-	bot.add(2, "@win open notepad", "")
+	bot.add(1, "@alpha build the app", "")
+	bot.add(2, "@beta open notepad", "")
 	bot.add(3, "hello?", "")
-	bot.add(4, "yes", "[win] Shall I?")
+	bot.add(4, "yes", "[beta] Shall I?")
 
 	ctx := context.Background()
-	mac.PollOnce(ctx)
-	win.PollOnce(ctx)
-	mac.PollOnce(ctx) // a second read must not take anything twice
-	win.PollOnce(ctx)
+	alpha.PollOnce(ctx)
+	beta.PollOnce(ctx)
+	alpha.PollOnce(ctx) // a second read must not take anything twice
+	beta.PollOnce(ctx)
 
-	if got := unreadTexts(t, macStore); strings.Join(got, "|") != "build the app" {
-		t.Errorf("mac took %q", got)
+	if got := unreadTexts(t, alphaStore); strings.Join(got, "|") != "build the app" {
+		t.Errorf("alpha took %q", got)
 	}
-	// A reply to a [win] message goes to win, with the usual reply context.
-	if got := unreadTexts(t, winStore); len(got) != 2 || got[0] != "open notepad" || !strings.HasPrefix(got[1], `yes (in reply to: "[win] Shall I?")`) {
-		t.Errorf("win took %q", got)
+	// A reply to a [beta] message goes to beta, with the usual reply context.
+	if got := unreadTexts(t, betaStore); len(got) != 2 || got[0] != "open notepad" || !strings.HasPrefix(got[1], `yes (in reply to: "[beta] Shall I?")`) {
+		t.Errorf("beta took %q", got)
 	}
 	// The untagged message is ignored without a word: nothing tells a
 	// stranger how to address the bot.
@@ -175,16 +175,16 @@ func TestHeldUpdatesAreConfirmedLater(t *testing.T) {
 	bot := &fakeBot{}
 	srv := httptest.NewServer(bot)
 	defer srv.Close()
-	mac, _ := machineListener(t, srv.URL, "mac", time.Nanosecond)
-	bot.add(7, "@mac hi", "")
-	mac.PollOnce(context.Background())
+	alpha, _ := machineListener(t, srv.URL, "alpha", time.Nanosecond)
+	bot.add(7, "@alpha hi", "")
+	alpha.PollOnce(context.Background())
 	time.Sleep(time.Millisecond)
-	mac.PollOnce(context.Background()) // now past the hold: confirms 7
-	mac.PollOnce(context.Background())
+	alpha.PollOnce(context.Background()) // now past the hold: confirms 7
+	alpha.PollOnce(context.Background())
 	if len(bot.updates) != 0 {
 		t.Errorf("server still holds %d updates", len(bot.updates))
 	}
-	if got := mac.readOffset(); got != 7 {
+	if got := alpha.readOffset(); got != 7 {
 		t.Errorf("offset = %d, want 7", got)
 	}
 }
@@ -195,7 +195,7 @@ func TestNoMachineTakesEverything(t *testing.T) {
 	defer srv.Close()
 	l, store := machineListener(t, srv.URL, "", 0)
 	bot.add(1, "hello", "")
-	bot.add(2, "@win something", "")
+	bot.add(2, "@beta something", "")
 	l.PollOnce(context.Background())
 	if got := unreadTexts(t, store); len(got) != 2 {
 		t.Errorf("without TETHER_MACHINE every message is taken, got %q", got)
@@ -203,8 +203,8 @@ func TestNoMachineTakesEverything(t *testing.T) {
 }
 
 func TestReplyToPollRoutes(t *testing.T) {
-	reply := map[string]any{"message_id": 5, "poll": map[string]any{"question": "[mac] Which option?"}}
-	if _, route := Route("b", repliedText(reply), "mac"); route != RouteMine {
-		t.Errorf("reply to a [mac] poll routed %s", route)
+	reply := map[string]any{"message_id": 5, "poll": map[string]any{"question": "[alpha] Which option?"}}
+	if _, route := Route("b", repliedText(reply), "alpha"); route != RouteMine {
+		t.Errorf("reply to a [alpha] poll routed %s", route)
 	}
 }

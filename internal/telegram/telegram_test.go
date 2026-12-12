@@ -119,33 +119,33 @@ func TestTagMarksOnlySentText(t *testing.T) {
 		w.Write([]byte(`{"ok":true}`))
 	}))
 	defer srv.Close()
-	c := Client{Token: "T", BaseURL: srv.URL, Tag: "mac"}
+	c := Client{Token: "T", BaseURL: srv.URL, Tag: "alpha"}
 	ctx := context.Background()
 	params := url.Values{"text": {"hello"}}
 	c.Call(ctx, "sendMessage", params, time.Second)
-	if got["sendMessage"] != "[mac] hello" {
-		t.Errorf("text = %q, want [mac] hello", got["sendMessage"])
+	if got["sendMessage"] != "[alpha] hello" {
+		t.Errorf("text = %q, want [alpha] hello", got["sendMessage"])
 	}
-	c.Call(ctx, "sendMessage", url.Values{"text": {"[mac] already"}}, time.Second)
+	c.Call(ctx, "sendMessage", url.Values{"text": {"[alpha] already"}}, time.Second)
 	c.Call(ctx, "sendPoll", url.Values{"question": {strings.Repeat("q", 300)}}, time.Second)
 	c.Call(ctx, "getUpdates", url.Values{"offset": {"5"}}, time.Second)
 	photo := filepath.Join(t.TempDir(), "p.png")
 	os.WriteFile(photo, []byte("x"), 0o644)
 	c.Upload(ctx, "sendPhoto", map[string]string{"caption": "a screenshot"}, "photo", photo, time.Second)
 
-	if got["sendMessage"] != "[mac] already" {
+	if got["sendMessage"] != "[alpha] already" {
 		t.Errorf("no double tag: %q", got["sendMessage"])
 	}
 	if params.Get("text") != "hello" {
 		t.Error("caller's params were changed")
 	}
-	if q := got["sendPoll"]; !strings.HasPrefix(q, "[mac] ") || len([]rune(q)) != 300 {
+	if q := got["sendPoll"]; !strings.HasPrefix(q, "[alpha] ") || len([]rune(q)) != 300 {
 		t.Errorf("poll question %d chars, prefix %q", len([]rune(q)), q[:6])
 	}
 	if got["getUpdates"] != "5" {
 		t.Errorf("getUpdates changed: %q", got["getUpdates"])
 	}
-	if got["sendPhoto"] != "[mac] a screenshot" {
+	if got["sendPhoto"] != "[alpha] a screenshot" {
 		t.Errorf("caption = %q", got["sendPhoto"])
 	}
 }

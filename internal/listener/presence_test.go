@@ -16,16 +16,16 @@ import (
 
 func TestPresenceParseMergeRender(t *testing.T) {
 	now := time.Date(2026, 12, 12, 13, 47, 30, 0, time.UTC)
-	devs := ParsePresence("Devices online: 3\nmac · 13:45 UTC\nwin · 13:40 UTC\nold · 23:58 UTC", now)
+	devs := ParsePresence("Devices online: 3\nalpha · 13:45 UTC\nbeta · 13:40 UTC\nold · 23:58 UTC", now)
 	if len(devs) != 3 || devs[2].at.Day() != 11 {
 		t.Fatalf("parsed %+v (23:58 must be yesterday)", devs)
 	}
 	got := RenderPresence(MergePresence(devs, "lab", now, false))
-	want := "Devices online: 2\nlab · 13:47 UTC\nmac · 13:45 UTC" // win and old are stale
+	want := "Devices online: 2\nalpha · 13:45 UTC\nlab · 13:47 UTC" // beta and old are stale
 	if got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
-	if got := RenderPresence(MergePresence(devs, "mac", now, true)); got != "Devices online: 0" {
+	if got := RenderPresence(MergePresence(devs, "alpha", now, true)); got != "Devices online: 0" {
 		t.Errorf("remove: %q", got)
 	}
 }
@@ -71,28 +71,28 @@ func TestPresenceTwoMachines(t *testing.T) {
 	srv := httptest.NewServer(bot)
 	defer srv.Close()
 	client := telegram.Client{Token: "T", BaseURL: srv.URL}
-	mac := Presence{Client: client, ChatID: "42", Machine: "mac"}
-	win := Presence{Client: client, ChatID: "42", Machine: "win"}
-	win.Client.Tag = "win" // the shared message must still carry no tag
+	alpha := Presence{Client: client, ChatID: "42", Machine: "alpha"}
+	beta := Presence{Client: client, ChatID: "42", Machine: "beta"}
+	beta.Client.Tag = "beta" // the shared message must still carry no tag
 	ctx := context.Background()
 
-	if err := mac.Update(ctx, false); err != nil {
+	if err := alpha.Update(ctx, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := win.Update(ctx, false); err != nil {
+	if err := beta.Update(ctx, false); err != nil {
 		t.Fatal(err)
 	}
 	text := bot.texts[bot.pinned]
-	if !strings.HasPrefix(text, "Devices online: 2\nmac · ") || !strings.Contains(text, "\nwin · ") {
+	if !strings.HasPrefix(text, "Devices online: 2\nalpha · ") || !strings.Contains(text, "\nbeta · ") {
 		t.Fatalf("pinned = %q", text)
 	}
 	if bot.sends != 1 {
 		t.Errorf("sent %d messages, want 1 (the second machine edits it)", bot.sends)
 	}
-	if err := mac.Update(ctx, true); err != nil {
+	if err := alpha.Update(ctx, true); err != nil {
 		t.Fatal(err)
 	}
-	if text := bot.texts[bot.pinned]; !strings.HasPrefix(text, "Devices online: 1\nwin · ") {
-		t.Errorf("after mac stops: %q", text)
+	if text := bot.texts[bot.pinned]; !strings.HasPrefix(text, "Devices online: 1\nbeta · ") {
+		t.Errorf("after alpha stops: %q", text)
 	}
 }

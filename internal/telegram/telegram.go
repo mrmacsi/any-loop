@@ -39,8 +39,8 @@ type Client struct {
 	BaseURL  string       // DefaultBaseURL when empty
 	HTTP     *http.Client // http.DefaultClient when nil
 	Disabled bool         // TETHER_NO_TELEGRAM: report failure, send nothing
-	// Tag (e.g. "mac", from TETHER_MACHINE) marks everything sent as
-	// "[mac] ...", so a chat shared by several machines shows which one wrote.
+	// Tag (e.g. "alpha", from TETHER_MACHINE) marks everything sent as
+	// "[alpha] ...", so a chat shared by several machines shows which one wrote.
 	Tag string
 }
 

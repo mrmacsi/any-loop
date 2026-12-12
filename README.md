@@ -209,50 +209,12 @@ From the project root:
 5. Optional: in Telegram, message `@BotFather`, send `/deletebot` and pick the
    bot, if you no longer need it.
 
-### One bot, several computers (machine tags)
+### One bot per running computer/project
 
-Telegram lets only one listener read a bot at a time, so normally each
-running tether needs its own bot (its own `.env`); two listeners on one bot
-fight (Telegram `409` errors) and messages arrive late.
-
-To share **one bot** between computers, give each a name in its `.env`:
-
-```
-TETHER_MACHINE=mac        # on the Mac
-TETHER_MACHINE=win        # on the Windows PC
-```
-
-Then put the computer's tag anywhere in the message:
-
-```
-@mac run the tests
-open the report @win
-```
-
-- A message for another machine, or with **no tag**, is ignored without a
-  reply (nothing in the chat tells anyone how to address the bot).
-- **Replying** to a machine's message needs no tag: it goes to the machine
-  that wrote it. Use this for photos and voice notes.
-- Everything a machine sends starts with its name: `[mac] ...`, `[win] ...`.
-- **How many are connected:** the chat keeps one pinned message, updated by
-  each running machine about once a minute:
-
-  ```
-  Devices online: 2
-  mac · 13:47 UTC
-  win · 13:46 UTC
-  ```
-
-  `system:stop` takes a machine off at once; one that crashes or loses its
-  network drops off after 3 minutes.
-- `@tasks`, `@pending`, `@completed`, `@close` and `@supervisor` go to every
-  machine.
-- Each machine reads briefly instead of holding the connection, and
-  confirms a message to Telegram only after 5 minutes
-  (`TETHER_MACHINE_HOLD`), so the others see it too. A machine that is off
-  for longer misses messages sent to it meanwhile.
-- Without `TETHER_MACHINE` nothing changes: the listener takes every
-  message.
+Telegram lets only one listener read a bot at a time. If tether runs on two
+computers or in two projects at once, give each its own bot (its own `.env`),
+or run `system:stop` on the other one first. Two listeners on one bot fight
+each other (Telegram `409` errors) and messages arrive late.
 
 ### Troubleshooting
 
@@ -264,8 +226,7 @@ open the report @win
 - **`TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID missing`**: `.env` is not in the
   project root, or the names are misspelled.
 - **Messages arrive late, `409` in `tether/logs/listen.log`**: another
-  computer or project is reading the same bot. Give each its own bot, or set
-  `TETHER_MACHINE` on each (see above).
+  computer or project is reading the same bot (see above).
 
 ## How it works
 
@@ -401,8 +362,6 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |
 | `TETHER_AWAKE_INTERVAL` | Time between mouse moves, e.g. `30s`, `2m` (default `1m`) |
 | `TETHER_AWAKE_CLICK` | `1` = also click, only on empty desktop (default off) |
-| `TETHER_MACHINE` | This computer's name (e.g. `mac`, `win`) to share one bot: only messages with `@name` in them are taken. Unset = take every message |
-| `TETHER_MACHINE_HOLD` | Machine mode: how long a message stays readable for the other machines (default `5m`) |
 
 Settings already in the environment win over `.env`.
 

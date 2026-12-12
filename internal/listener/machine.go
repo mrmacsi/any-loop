@@ -11,9 +11,9 @@ import (
 	"time"
 )
 
-// Machine tags let several computers share one bot: with TETHER_MACHINE=mac
-// this listener takes only messages that start with @mac (or reply to a
-// message it sent, which starts with "[mac]"). Telegram allows one reader
+// Machine tags let several computers share one bot: with TETHER_MACHINE=alpha
+// this listener takes only messages that start with @alpha (or reply to a
+// message it sent, which starts with "[alpha]"). Telegram allows one reader
 // at a time and forgets an update for everyone once a reader confirms it,
 // so in this mode each listener reads briefly (no long poll) and confirms
 // an update only after it has been visible for HoldFor, giving the other
@@ -38,8 +38,8 @@ var (
 
 // Route decides who a message is for. text is the message text or caption,
 // replied the text of the message it replies to ("" if none). The machine
-// tag can be anywhere in the text ("run the tests @mac"); a word like
-// me@mac.com is not a tag.
+// tag can be anywhere in the text ("run the tests @alpha"); a word like
+// me@alpha.com is not a tag.
 func Route(text, replied, machine string) (rest, route string) {
 	t := strings.ReplaceAll(text, "＠", "@") // full-width @ from some keyboards
 	other, all := false, false

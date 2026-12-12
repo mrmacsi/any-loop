@@ -17,8 +17,8 @@ import (
 // whose listeners are running, so the human sees how many are connected:
 //
 //	Devices online: 2
-//	mac · 13:47 UTC
-//	win · 13:46 UTC
+//	alpha · 13:47 UTC
+//	beta · 13:46 UTC
 //
 // Each machine refreshes its own line about once a minute; a line older than
 // PresenceStale is dropped by whichever machine updates next, so a machine

@@ -56,7 +56,7 @@ func (a *App) Telegram(token string) telegram.Client {
 	return telegram.Client{Token: token, BaseURL: base, Disabled: a.Env.Bool("TETHER_NO_TELEGRAM"), Tag: a.Machine()}
 }
 
-// Machine is TETHER_MACHINE normalised ("@Mac" -> "mac"), or "" when this
+// Machine is TETHER_MACHINE normalised ("@Alpha" -> "alpha"), or "" when this
 // install takes every message (one machine per bot).
 func (a *App) Machine() string {
 	v, _ := a.Env.Get("TETHER_MACHINE")
