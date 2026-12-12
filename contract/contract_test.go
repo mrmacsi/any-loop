@@ -177,6 +177,42 @@ func scenarios() []scenario {
 			{args: []string{"system:purge", "--lookback=3", "--max-misses=2"}},
 			{args: []string{"system:purge", "--lookback=2", "--quiet"}},
 		}},
+		{name: "supervisor", telegram: true, steps: []step{
+			{args: []string{"sup:status"}},
+			{args: []string{"state:write"}, stdin: `{"status":"awaiting_user","questions_for_user":[{"id":"q1","question":"Ship?","options":["a) yes","b) no"],"recommendation":"a","asked_at":"2026-01-01T00:00:00+00:00"},{"id":"q2","question":"Unstamped?"},{"id":"q3","question":"Future?","asked_at":"2999-01-01T00:00:00+00:00"}]}`},
+			{args: []string{"sup:status"}},
+			{args: []string{"sup:pending"}},
+			{args: []string{"sup:pending", "--json"}},
+			{args: []string{"sup:answer", "q1", "--select=z"}},
+			{args: []string{"sup:answer", "q1"}},
+			{args: []string{"sup:answer", "q1", "--select=B", "--text=go ahead"}},
+			{args: []string{"sup:answer", "q1", "--text=again"}},
+			{args: []string{"inbox:read", "--json"}},
+			{args: []string{"human:message", "please wait"}},
+			{args: []string{"sup:pending"}},
+			{args: []string{"sup:cycle", "--json"}},
+			{args: []string{"sup:remind", "--no-notify"}},
+			{args: []string{"inbox:mark-read", "all"}},
+			{args: []string{"human:message", "@Supervisor please answer"}},
+			{args: []string{"sup:pending"}},
+			{args: []string{"sup:answer", "q2", "--text=done", "--no-notify"}},
+			{args: []string{"sup:answer", "q3", "--text=done too", "--no-notify"}},
+			{args: []string{"sup:remind", "--no-notify", "--text=Re-read please"}},
+			{args: []string{"sup:remind", "--no-notify"}},
+			{args: []string{"sup:remind", "--force", "--no-notify"}},
+			{args: []string{"sup:rules-check"}},
+			{args: []string{"sup:rules-check", "--peek"}},
+			{args: []string{"task:add", "Work", "--no-notify"}},
+			{args: []string{"task:start", "{T1}", "--force", "--no-notify"}},
+			{args: []string{"sup:report", "--no-notify"}},
+			{args: []string{"sup:report", "--no-notify"}},
+			{args: []string{"sup:report", "--force"}},
+			{args: []string{"sup:self-remind"}},
+			{args: []string{"sup:self-remind"}},
+			{args: []string{"sup:coder-self-remind", "--force"}},
+			{args: []string{"sup:coder-self-remind"}},
+			{args: []string{"sup:cycle"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
@@ -362,9 +398,15 @@ var (
 	reTask  = regexp.MustCompile(`\bt-[0-9a-f]{8}\b`)
 	reCLI   = regexp.MustCompile(`\bcli-\d{14}-[0-9a-f]{6}\b`)
 	reRelay = regexp.MustCompile(`\brelay-\d{14}-\d{4}\b`)
-	reISO   = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
-	reStamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`)
-	rePlace = regexp.MustCompile(`\{(T|CLI)\d+\}|\{ROOT\}`)
+	// Elapsed time and supervisor message ids depend on the clock.
+	reElapsed  = regexp.MustCompile(`\b\d+m \d+s\b`)
+	reThrottle = regexp.MustCompile(`throttled: \d+s`)
+	// The report fingerprint hashes the (random) task id.
+	reFingerprint = regexp.MustCompile(`"last_report_fingerprint": "[0-9a-f]{40}"`)
+	reSupID       = regexp.MustCompile(`\bsup-(?:rem-)?[0-9a-f]{8,10}\b`)
+	reISO         = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
+	reStamp       = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`)
+	rePlace       = regexp.MustCompile(`\{(T|CLI)\d+\}|\{ROOT\}`)
 	// How the CLI names itself (php /x/tether, tether/tether, ...) is not part
 	// of the contract; where its docs live is not either.
 	reCmd  = regexp.MustCompile("(?:php )?(?:[^\\s`'\"]*/)?tether( (?:list|[a-z]+:[a-z-]+))")
@@ -418,6 +460,10 @@ func (n *normalizer) text(s string) string {
 	s = reTask.ReplaceAllStringFunc(s, func(id string) string { return n.token("T", id) })
 	s = reCLI.ReplaceAllStringFunc(s, func(id string) string { return n.token("CLI", id) })
 	s = reRelay.ReplaceAllStringFunc(s, func(id string) string { return n.token("RELAY", id) })
+	s = reElapsed.ReplaceAllString(s, "<ELAPSED>")
+	s = reThrottle.ReplaceAllString(s, "throttled: <N>s")
+	s = reFingerprint.ReplaceAllString(s, `"last_report_fingerprint": "<FP>"`)
+	s = reSupID.ReplaceAllStringFunc(s, func(id string) string { return n.token("SUP", id) })
 	s = reISO.ReplaceAllString(s, "<TS>")
 	s = reStamp.ReplaceAllString(s, "<TS>")
 	return s

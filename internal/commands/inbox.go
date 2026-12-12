@@ -37,7 +37,8 @@ func All(a *app.App) []cli.Command {
 		SystemRelay{a},
 		SystemPurge{a},
 	}
-	return append(cmds, TaskCommands(a)...)
+	cmds = append(cmds, TaskCommands(a)...)
+	return append(cmds, SupCommands(a)...)
 }
 
 // printJSON writes v pretty-printed with a trailing newline.

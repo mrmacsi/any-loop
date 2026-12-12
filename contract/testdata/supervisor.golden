@@ -1,0 +1,3438 @@
+$ tether sup:status
+exit=0
+--- stdout
+Channel status: idle
+Grace window: 30s
+Human talking (unread human msg): no
+Agents:
+  - coder: last_seen never
+  - supervisor: last_seen <TS>
+Open questions: none
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, questions_for_user. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "asked_at": "<TS>",
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "id": "q2",
+      "question": "Unstamped?"
+    },
+    {
+      "asked_at": "<TS>",
+      "id": "q3",
+      "question": "Future?"
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether sup:status
+exit=0
+--- stdout
+Channel status: awaiting_user
+Grace window: 30s
+Human talking (unread human msg): no
+Agents:
+  - coder: last_seen never
+  - supervisor: last_seen <TS>
+Questions:
+  - [q1] (OPEN) Ship?
+      a) yes
+      b) no
+  - [q2] (OPEN) Unstamped?
+  - [q3] (OPEN) Future?
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether sup:pending
+exit=0
+--- stdout
+q1	Ship? (Rec: a)
+      a) yes
+      b) no
+      -> answer: <CLI> sup:answer q1 --select=<letter> [--text="feedback"]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether sup:pending --json
+exit=0
+--- stdout
+[
+  {
+    "answer": null,
+    "answered_at": null,
+    "answered_by": null,
+    "asked_at": "<TS>",
+    "human_only": false,
+    "id": "q1",
+    "options": [
+      "a) yes",
+      "b) no"
+    ],
+    "question": "Ship?",
+    "recommendation": "a"
+  }
+]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether sup:answer q1 --select=z
+exit=1
+--- stderr
+Option 'z' is not valid for Qq1. Valid: a, b.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether sup:answer q1
+exit=1
+--- stderr
+Usage: <CLI> sup:answer <qid> --select=<letter> [--text="feedback"]
+   or: <CLI> sup:answer <qid> --text="freeform answer"
+(run `<CLI> sup:pending` to see each question's options)
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether sup:answer q1 --select=B --text=go ahead
+exit=0
+--- stdout
+Answered question q1 (author=supervisor, msg {SUP1}).
+Posted to Telegram via supervisor bot.
+--- telegram
+-> sendPoll [supervisor-token] allows_multiple_answers="false" chat_id="42" is_anonymous="false" options="[\"a) yes\",\"b) no\"]" question="Ship?"
+-> sendMessage [supervisor-token] chat_id="42" disable_web_page_preview="true" text="You can tap a poll option, OR just reply by text.\nFormat: Q<number>: <letter>  (e.g. Qq1: a).\nAnswer several at once however you like - all on one line or on separate lines."
+-> sendMessage [supervisor-token] chat_id="42" disable_web_page_preview="true" text="Supervisor answer (Qq1):\nb (no) — go ahead\n\nQuestions:\nq2. Unstamped?\nq3. Future?"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "supervisor",
+      "id": "{SUP1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq1] b (no) — go ahead"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:answer q1 --text=again
+exit=5
+--- stderr
+Stood down: question q1 already answered by supervisor
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "supervisor",
+      "id": "{SUP1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq1] b (no) — go ahead"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether inbox:read --json
+exit=0
+--- stdout
+{
+  "auto_marked_read": [
+    "{SUP1}"
+  ],
+  "has_unread": true,
+  "messages": [
+    {
+      "author": "supervisor",
+      "id": "{SUP1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq1] b (no) — go ahead"
+    }
+  ],
+  "unread_count": 1
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether human:message please wait
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "please wait"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:pending
+exit=2
+--- stdout
+(nothing to answer: a human message is unread (stand down))
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "please wait"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:cycle --json
+exit=0
+--- stdout
+{
+  "ok": true,
+  "pending": {
+    "count": 0,
+    "has_pending": false,
+    "questions": [],
+    "stand_down_reason": "unread_human_message",
+    "summoned": false
+  },
+  "reminder": {
+    "reason": "stand_down",
+    "sent": false
+  },
+  "report": {
+    "reason": "stand_down",
+    "sent": false
+  },
+  "rules": {
+    "changed": false,
+    "changed_files": [],
+    "checked": false,
+    "reason": "stand_down"
+  },
+  "self_remind": {
+    "reason": "stand_down",
+    "triggered": false
+  }
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "please wait"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:remind --no-notify
+exit=5
+--- stdout
+No reminder sent: an unread human message is open; supervisor stands down
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "please wait"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether inbox:mark-read all
+exit=0
+--- stdout
+Marked read: all unread.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether human:message @Supervisor please answer
+exit=0
+--- stdout
+Message queued as {CLI2} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:pending
+exit=0
+--- stdout
+(summoned by human -> grace bypassed; answer now)
+q2	Unstamped?
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:answer q2 --text=done --no-notify
+exit=0
+--- stdout
+Answered question q2 (author=supervisor, msg {SUP2}).
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:answer q3 --text=done too --no-notify
+exit=0
+--- stdout
+Answered question q3 (author=supervisor, msg {SUP3}).
+Consumed human summon(s): {CLI2}.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:remind --no-notify --text=Re-read please
+exit=0
+--- stdout
+Reminder queued for the coder (author=supervisor, msg {SUP4}).
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:remind --no-notify
+exit=5
+--- stdout
+No reminder sent: throttled: <N>s until next reminder
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:remind --force --no-notify
+exit=5
+--- stdout
+No reminder sent: a supervisor reminder is already unread
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:rules-check
+exit=0
+--- stdout
+Rules baseline established (first run); no prior fingerprint to compare.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:rules-check --peek
+exit=2
+--- stdout
+No rule-file changes since last check.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether task:add Work --no-notify
+exit=0
+--- stdout
+Added {T1} (pending): Work
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Work"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "26a1896b7f7bb1ac392bb7bc806f65e6818f0395",
+      "message_id": 104,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether task:start {T1} --force --no-notify
+exit=0
+--- stdout
+Task {T1} -> working.
+--- telegram
+-> editMessageText [coder-token] chat_id="42" disable_web_page_preview="true" message_id="104" text="⬜ Work (working)"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:report --no-notify
+exit=0
+--- stdout
+Report built (task running <ELAPSED>, 0 changed files).
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:report --no-notify
+exit=2
+--- stdout
+Not due: coder idle/done or already reported this window.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:report --force
+exit=0
+--- stdout
+Report unchanged (task running <ELAPSED>, 0 changed files).
+Posted to Telegram via supervisor bot.
+--- telegram
+-> sendMessage [supervisor-token] chat_id="42" disable_web_page_preview="true" text="Coder progress report: same\nTask: Work\nRunning: <ELAPSED> (status: working) - no change since last report\n\nTasks:\n- [working] Work\n\nQuestions:\nq2. Unstamped?\nq3. Future?"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:self-remind
+exit=0
+--- stdout
+SUPERVISOR SELF-ANCHOR (every ~30m) — re-read your OWN rules now so context
+summarization cannot make you drift from your duties:
+  - <DOCS>/boot.supervisor.md      (your role + answer loop)
+  - <CODE>/docs/supervisor-polling.md   (your cycle mechanics)
+Your four duties: (1) answer the coder's grace-elapsed questions — ALL of
+them now, including deploy/prod/destructive and plan reviews, (2) act as a
+coding-rules sanity check, (3) remind the coder to re-read its rules, (4) post a
+progress report every ~5 min while the coder works. You NEVER code, run tether task:*,
+or commit yourself. The human always overrides — stand down on any unread human
+message. Keep polling every 30s; never stop on your own.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:self-remind
+exit=5
+--- stdout
+Not due: supervisor re-anchored within the throttle window.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:coder-self-remind --force
+exit=0
+--- stdout
+CODER SELF-ANCHOR (every ~60m). Confirm these still hold, then resume polling silently:
+1. Subagent tool (Task/Agent/spawn) FORBIDDEN; do all work yourself.
+2. No deploy/destructive/prod action without CONFIRM (dry_run gate).
+3. Channel writes only via `<CLI> state:write` over stdin.
+4. No AskQuestion popups and no questions in the agent chat: questions_for_user only.
+5. Substantive tasks: post your plan as a question and let the supervisor confirm.
+6. NEVER exit the poll loop; only the human's 'stop' or close_now ends it.
+7. Supervisor 're-read' reminders: re-read the full docs, always.
+8. TELEGRAM ONLY: write nothing in the desktop chat.
+9. One task at a time via tether task:*, commit after each.
+Re-read <DOCS>/boot.coder.md + coder-polling.md ONLY if any line above is unfamiliar
+or your context was just summarized.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:coder-self-remind
+exit=5
+--- stdout
+Not due: coder re-anchored within the throttle window.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+
+$ tether sup:cycle
+exit=0
+--- stdout
+Cycle summary:
+  pending: none (no_question_past_grace)
+  rules:   no_change
+  remind:  no (throttled: <N>s until next reminder)
+  report:  no (not_due)
+  self:    not due
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": {
+      "last_reminder_at": "<TS>",
+      "last_report_at": "<TS>",
+      "last_report_fingerprint": "<FP>",
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    }
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": "b (no) — go ahead",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q1",
+      "options": [
+        "a) yes",
+        "b) no"
+      ],
+      "question": "Ship?",
+      "recommendation": "a"
+    },
+    {
+      "answer": "done",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q2",
+      "question": "Unstamped?",
+      "recommendation": ""
+    },
+    {
+      "answer": "done too",
+      "answered_at": "<TS>",
+      "answered_by": "supervisor",
+      "asked_at": "<TS>",
+      "human_only": false,
+      "id": "q3",
+      "question": "Future?",
+      "recommendation": ""
+    }
+  ],
+  "status": "awaiting_user",
+  "tasks": [
+    {
+      "description": "Work",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@Supervisor please answer"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq2] done"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP3}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor answer to Qq3] done too"
+    },
+    {
+      "author": "supervisor",
+      "id": "{SUP4}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[supervisor reminder] Re-read please"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Work",
+      "hash": "166aeee8207ac5dfdfaf723ca75b8f1b6b098ec6",
+      "message_id": 104,
+      "status": "working"
+    }
+  },
+  "updated_at": "<TS>"
+}
+--- runtime/poll_state.json
+{
+  "poll-101": {
+    "answered": false,
+    "chat_id": "42",
+    "created_at": "<TS>",
+    "dedup": "q:q1@<TS>",
+    "keys": [
+      "a",
+      "b"
+    ],
+    "labels": [
+      "yes",
+      "no"
+    ],
+    "message_id": 101,
+    "question_id": "q1"
+  }
+}
+

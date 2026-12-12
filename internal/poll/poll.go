@@ -85,15 +85,15 @@ func (s Service) Run(maxCycles int, heartbeat bool) Result {
 		if heartbeat {
 			s.heartbeat()
 		}
-		if doc, err := s.Store.Read(); err == nil && s.selfRemindDue(doc) {
-			s.markSelfReminded()
+		if doc, err := s.Store.Read(); err == nil && s.SelfRemindDue(doc) {
+			s.MarkSelfReminded()
 			p := base(nil, pending, cycle, false).Set("self_remind", true).Set("self_remind_anchor", s.Anchor())
 			return s.result(p, 0)
 		}
 		s.waitWithWake(s.waitFor(cycle), s.mtime())
 	}
 
-	s.markSelfReminded()
+	s.MarkSelfReminded()
 	var pending []any
 	if doc, err := s.Store.Read(); err == nil {
 		pending = pendingTasks(doc)
@@ -123,9 +123,9 @@ func (s Service) Once(cycle, maxCycles int, heartbeat bool) Result {
 	}
 
 	selfRemind := false
-	if doc, err := s.Store.Read(); err == nil && s.selfRemindDue(doc) {
+	if doc, err := s.Store.Read(); err == nil && s.SelfRemindDue(doc) {
 		selfRemind = true
-		s.markSelfReminded()
+		s.MarkSelfReminded()
 	}
 
 	idleCapped := cycle >= maxCycles
@@ -267,7 +267,7 @@ func (s Service) heartbeat() {
 	})
 }
 
-func (s Service) markSelfReminded() {
+func (s Service) MarkSelfReminded() {
 	s.Store.Mutate(func(d *jsonx.Object) error {
 		now := channel.Timestamp(channel.Now())
 		coderState(d).Set("last_seen", now).Set("last_self_reminder_at", now)
@@ -290,7 +290,7 @@ func coderState(d *jsonx.Object) *jsonx.Object {
 	return coder
 }
 
-func (s Service) selfRemindDue(doc *jsonx.Object) bool {
+func (s Service) SelfRemindDue(doc *jsonx.Object) bool {
 	agents := doc.Object("agents")
 	if agents == nil {
 		return true
