@@ -1,0 +1,673 @@
+$ tether poll:once --no-heartbeat
+exit=0
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 1,
+  "has_pending_tasks": false,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [],
+  "self_remind": true,
+  "self_remind_anchor": "CODER SELF-ANCHOR (every ~60m). Confirm these still hold, then resume polling silently:\n1. Subagent tool (Task/Agent/spawn) FORBIDDEN; do all work yourself.\n2. No deploy/destructive/prod action without CONFIRM (dry_run gate).\n3. Channel writes only via `<CLI> state:write` over stdin.\n4. No AskQuestion popups and no questions in the agent chat: questions_for_user only.\n5. Substantive tasks: post your plan as a question and let the supervisor confirm.\n6. NEVER exit the poll loop; only the human's 'stop' or close_now ends it.\n7. Supervisor 're-read' reminders: re-read the full docs, always.\n8. TELEGRAM ONLY: write nothing in the desktop chat.\n9. One task at a time via tether task:*, commit after each.\nRe-read <DOCS>/boot.coder.md + coder-polling.md ONLY if any line above is unfamiliar\nor your context was just summarized.\n",
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether poll:once --no-heartbeat
+exit=2
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 1,
+  "has_pending_tasks": false,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [],
+  "self_remind": false,
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether poll:once --cycle=100 --pretty
+exit=3
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 100,
+  "has_pending_tasks": false,
+  "has_unread": false,
+  "idle_capped": true,
+  "messages": [],
+  "next_wait_ms": 60000,
+  "ok": true,
+  "pending_tasks": [],
+  "self_remind": false,
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether task:add Queued --no-notify
+exit=0
+--- stdout
+Added {T1} (pending): Queued
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether poll:once --cycle=7
+exit=0
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 7,
+  "has_pending_tasks": true,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [
+    "{T1}"
+  ],
+  "self_remind": false,
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether poll:once --cycle=abc --max-cycles=0
+exit=2
+--- stdout
+{
+  "channel_status": "working",
+  "cycle": 1,
+  "has_pending_tasks": true,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [
+    "{T1}"
+  ],
+  "self_remind": false,
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether human:message @close
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+
+$ tether inbox:read --json
+exit=0
+--- stdout
+{
+  "auto_marked_read": [
+    "{CLI1}"
+  ],
+  "has_unread": true,
+  "messages": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ],
+  "unread_count": 1
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+
+$ tether poll:once
+exit=2
+--- stdout
+{
+  "channel_status": "working",
+  "cycle": 1,
+  "has_pending_tasks": true,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [
+    "{T1}"
+  ],
+  "self_remind": false,
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Queued",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+
+$ tether task:complete {T1}
+exit=0
+--- stdout
+Completed {T1}; logged to finished_tasks.json and removed from channel.
+REMINDER: commit this task's changes now (git add -A && git commit -m "<type>: ..."), then start the next task.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "Queued",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "Queued",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+
+$ tether poll:once
+exit=4
+--- stdout
+{
+  "background_stopped": true,
+  "channel_status": "idle",
+  "close_now": true,
+  "cycle": 1,
+  "has_pending_tasks": false,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 0,
+  "ok": true,
+  "pending_tasks": [],
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "close_request": {
+    "closed_at": "<TS>",
+    "message_id": "{CLI1}"
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "Queued",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+--- logs/listen.log
+[<TS>] @close teardown ok: stub stop
+
+$ tether poll:once
+exit=2
+--- stdout
+{
+  "channel_status": "idle",
+  "cycle": 1,
+  "has_pending_tasks": false,
+  "has_unread": false,
+  "idle_capped": false,
+  "messages": [],
+  "next_wait_ms": 30000,
+  "ok": true,
+  "pending_tasks": [],
+  "self_remind": false,
+  "unread_count": 0
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "last_seen": "<TS>",
+      "last_self_reminder_at": "<TS>"
+    },
+    "supervisor": []
+  },
+  "close_request": {
+    "closed_at": "<TS>",
+    "message_id": "{CLI1}"
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": true,
+      "read_at": "<TS>",
+      "received_at": "<TS>",
+      "text": "@close"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "Queued",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+--- logs/listen.log
+[<TS>] @close teardown ok: stub stop
+

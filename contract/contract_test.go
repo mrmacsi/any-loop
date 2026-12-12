@@ -100,6 +100,22 @@ func scenarios() []scenario {
 			{args: []string{"task:list"}},
 			{args: []string{"task:start", "{T1}"}},
 		}},
+		{name: "poll_cadence_and_close", steps: []step{
+			{args: []string{"poll:once", "--no-heartbeat"}},
+			{args: []string{"poll:once", "--no-heartbeat"}},
+			{args: []string{"poll:once", "--cycle=100", "--pretty"}},
+			{args: []string{"task:add", "Queued", "--no-notify"}},
+			{args: []string{"poll:once", "--cycle=7"}},
+			{args: []string{"state:write"}, stdin: `{"status":"working"}`},
+			{args: []string{"poll:once", "--cycle=abc", "--max-cycles=0"}},
+			{args: []string{"human:message", "@close"}},
+			{args: []string{"inbox:read", "--json"}},
+			{args: []string{"poll:once"}},
+			{args: []string{"task:complete", "{T1}"}},
+			{args: []string{"state:write"}, stdin: `{"status":"idle"}`},
+			{args: []string{"poll:once"}},
+			{args: []string{"poll:once"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
@@ -156,6 +172,12 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		}
 	}
 
+	// @close stops the daemons; a stub keeps the test from touching real ones.
+	stop := filepath.Join(root, "stop.sh")
+	if err := os.WriteFile(stop, []byte("#!/bin/sh\necho stub stop\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
 	n := newNormalizer(root)
 	var out strings.Builder
 	for _, st := range sc.steps {
@@ -186,7 +208,7 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		if s := n.text(stderr.String()); s != "" {
 			fmt.Fprintf(&out, "--- stderr\n%s\n", s)
 		}
-		for _, f := range []string{"tether.json", "runtime/finished_tasks.json"} {
+		for _, f := range []string{"tether.json", "runtime/finished_tasks.json", "logs/listen.log"} {
 			if raw, err := os.ReadFile(filepath.Join(state, f)); err == nil {
 				fmt.Fprintf(&out, "--- %s\n%s\n", f, n.text(string(raw)))
 			}
@@ -201,6 +223,7 @@ func isolatedEnv(root, state string) []string {
 		"TETHER_ROOT=" + root,
 		"TETHER_DIR=" + state,
 		"TETHER_NO_TELEGRAM=1",
+		"TETHER_STOP_SCRIPT=" + filepath.Join(root, "stop.sh"),
 	}
 	for _, kv := range os.Environ() {
 		key := strings.SplitN(kv, "=", 2)[0]
