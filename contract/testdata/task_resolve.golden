@@ -1,0 +1,488 @@
+$ tether task:add Needs answers --no-notify
+exit=0
+--- stdout
+Added {T1} (pending): Needs answers
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: questions_for_user. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "id": "q1",
+      "question": "Colour?",
+      "recommendation": "blue",
+      "task_id": "{T1}"
+    },
+    {
+      "id": "q2",
+      "question": "Other?",
+      "task_id": "{T2}"
+    },
+    "plain text question"
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:resolve {T1} --answers={"q1":"red","q9":"x"}
+exit=0
+--- stdout
+Folded 1 answer(s) into {T1} and cleared them.
+  Qq1: red
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q2",
+      "question": "Other?",
+      "recommendation": "",
+      "task_id": "{T2}"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "3ee05e",
+      "question": "plain text question",
+      "recommendation": ""
+    }
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [
+        {
+          "items": [
+            {
+              "answer": "red",
+              "answered_at": "<TS>",
+              "id": "q1",
+              "question": "Colour?",
+              "recommendation": "blue"
+            }
+          ],
+          "resolved_at": "<TS>"
+        }
+      ],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:resolve {T1} --answers={"q1":"again"}
+exit=1
+--- stderr
+No questions linked to {T1} matched the given answer ids.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q2",
+      "question": "Other?",
+      "recommendation": "",
+      "task_id": "{T2}"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "3ee05e",
+      "question": "plain text question",
+      "recommendation": ""
+    }
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [
+        {
+          "items": [
+            {
+              "answer": "red",
+              "answered_at": "<TS>",
+              "id": "q1",
+              "question": "Colour?",
+              "recommendation": "blue"
+            }
+          ],
+          "resolved_at": "<TS>"
+        }
+      ],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:resolve {T1}
+exit=1
+--- stderr
+resolve needs --answers='{"<qid>":"<answer>"}' (non-empty JSON object).
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q2",
+      "question": "Other?",
+      "recommendation": "",
+      "task_id": "{T2}"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "3ee05e",
+      "question": "plain text question",
+      "recommendation": ""
+    }
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [
+        {
+          "items": [
+            {
+              "answer": "red",
+              "answered_at": "<TS>",
+              "id": "q1",
+              "question": "Colour?",
+              "recommendation": "blue"
+            }
+          ],
+          "resolved_at": "<TS>"
+        }
+      ],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:resolve nope --answers={"q1":"x"} --json
+exit=1
+--- stdout
+{
+  "code": 1,
+  "error": "No task with id nope.",
+  "ok": false
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q2",
+      "question": "Other?",
+      "recommendation": "",
+      "task_id": "{T2}"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "3ee05e",
+      "question": "plain text question",
+      "recommendation": ""
+    }
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [
+        {
+          "items": [
+            {
+              "answer": "red",
+              "answered_at": "<TS>",
+              "id": "q1",
+              "question": "Colour?",
+              "recommendation": "blue"
+            }
+          ],
+          "resolved_at": "<TS>"
+        }
+      ],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:list
+exit=0
+--- stdout
+  [{T1}] pending   Needs answers
+    recommendations (round 1):
+      - Qq1: red   [Colour?]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q2",
+      "question": "Other?",
+      "recommendation": "",
+      "task_id": "{T2}"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "3ee05e",
+      "question": "plain text question",
+      "recommendation": ""
+    }
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [
+        {
+          "items": [
+            {
+              "answer": "red",
+              "answered_at": "<TS>",
+              "id": "q1",
+              "question": "Colour?",
+              "recommendation": "blue"
+            }
+          ],
+          "resolved_at": "<TS>"
+        }
+      ],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:start {T1}
+exit=0
+--- stdout
+Task {T1} -> working.
+    recommendations (round 1):
+      - Qq1: red   [Colour?]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "q2",
+      "question": "Other?",
+      "recommendation": "",
+      "task_id": "{T2}"
+    },
+    {
+      "answer": null,
+      "answered_at": null,
+      "answered_by": null,
+      "asked_at": null,
+      "human_only": false,
+      "id": "3ee05e",
+      "question": "plain text question",
+      "recommendation": ""
+    }
+  ],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Needs answers",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [
+        {
+          "items": [
+            {
+              "answer": "red",
+              "answered_at": "<TS>",
+              "id": "q1",
+              "question": "Colour?",
+              "recommendation": "blue"
+            }
+          ],
+          "resolved_at": "<TS>"
+        }
+      ],
+      "started_at": "<TS>",
+      "status": "working"
+    }
+  ],
+  "user_communications": []
+}
+

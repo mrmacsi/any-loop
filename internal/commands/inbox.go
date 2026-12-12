@@ -20,11 +20,12 @@ import (
 
 // All returns every ported command for a.
 func All(a *app.App) []cli.Command {
-	return []cli.Command{
+	cmds := []cli.Command{
 		InboxRead{a},
 		HumanMessage{a},
 		StateWrite{a},
 	}
+	return append(cmds, TaskCommands(a)...)
 }
 
 // printJSON writes v pretty-printed with a trailing newline.
@@ -220,3 +221,5 @@ func scalar(v any) string {
 	b, _ := jsonx.Compact(v)
 	return string(b)
 }
+
+func mkdirFor(file string) error { return os.MkdirAll(filepath.Dir(file), 0o775) }

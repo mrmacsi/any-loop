@@ -74,6 +74,32 @@ func scenarios() []scenario {
 			{args: []string{"inbox:read", "--all"}},
 			{args: []string{"state:write"}, stdin: `not json`},
 		}},
+		{name: "tasks_json_and_gates", steps: []step{
+			{args: []string{"task:add", "One", "  ", "Two", "--no-notify", "--json"}},
+			{args: []string{"task:list", "--json"}},
+			{args: []string{"task:set", "{T1},{T2}", "working"}},
+			{args: []string{"task:set", "{T1}", "bogus"}},
+			{args: []string{"task:set", "{T1}", "working", "--json"}},
+			{args: []string{"task:set", "{T2}", "analysing"}},
+			{args: []string{"task:start", "nope", "--json"}},
+			{args: []string{"task:start", "{T2}", "--status=paused"}},
+			{args: []string{"human:message", "wait"}},
+			{args: []string{"task:start", "{T2}"}},
+			{args: []string{"task:start", "{T2}", "--force", "--status=analysing", "--json"}},
+			{args: []string{"task:complete", "{T1}", "missing-id", "--result=ok"}},
+			{args: []string{"task:complete", "nope"}},
+			{args: []string{"task:add"}},
+		}},
+		{name: "task_resolve", steps: []step{
+			{args: []string{"task:add", "Needs answers", "--no-notify"}},
+			{args: []string{"state:write"}, stdin: `{"questions_for_user":[{"id":"q1","question":"Colour?","recommendation":"blue","task_id":"{T1}"},{"id":"q2","question":"Other?","task_id":"t-00000000"},"plain text question"]}`},
+			{args: []string{"task:resolve", "{T1}", `--answers={"q1":"red","q9":"x"}`}},
+			{args: []string{"task:resolve", "{T1}", `--answers={"q1":"again"}`}},
+			{args: []string{"task:resolve", "{T1}"}},
+			{args: []string{"task:resolve", "nope", `--answers={"q1":"x"}`, "--json"}},
+			{args: []string{"task:list"}},
+			{args: []string{"task:start", "{T1}"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
@@ -140,7 +166,7 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		cmd := exec.Command(impl[0], append(impl[1:], args...)...)
 		cmd.Dir = root
 		cmd.Env = isolatedEnv(root, state)
-		cmd.Stdin = strings.NewReader(st.stdin)
+		cmd.Stdin = strings.NewReader(n.resolve(st.stdin))
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		code := 0
@@ -178,7 +204,9 @@ func isolatedEnv(root, state string) []string {
 	}
 	for _, kv := range os.Environ() {
 		key := strings.SplitN(kv, "=", 2)[0]
-		if key == "PATH" || key == "HOME" || key == "SYSTEMROOT" || key == "TMPDIR" || key == "TEMP" || key == "TMP" {
+		// TETHER_NO_GO=1 makes the PHP entry skip the Go binary, so goldens can
+		// be recorded from PHP alone: TETHER_NO_GO=1 go test ./contract -update
+		if key == "PATH" || key == "HOME" || key == "SYSTEMROOT" || key == "TMPDIR" || key == "TEMP" || key == "TMP" || key == "TETHER_NO_GO" {
 			env = append(env, kv)
 		}
 	}

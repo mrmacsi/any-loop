@@ -30,6 +30,13 @@ var Now = time.Now
 // Timestamp formats t like PHP gmdate('c'): 2026-12-12T00:12:56+00:00.
 func Timestamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05-07:00") }
 
+// LockFile takes the exclusive lock the channel uses (flock / LockFileEx), for
+// other files that share the PHP CLI's locking, like the finished-tasks log.
+func LockFile(f *os.File) error { return lockFile(f) }
+
+// UnlockFile releases LockFile.
+func UnlockFile(f *os.File) error { return unlockFile(f) }
+
 // Store is one channel file.
 type Store struct{ Path string }
 

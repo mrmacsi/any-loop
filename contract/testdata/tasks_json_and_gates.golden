@@ -1,0 +1,677 @@
+$ tether task:add One    Two --no-notify --json
+exit=0
+--- stdout
+{
+  "ids": [
+    "{T1}",
+    "{T2}"
+  ],
+  "message": "Added 2 task(s): {T1}, {T2}",
+  "ok": true
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:list --json
+exit=0
+--- stdout
+{
+  "active": null,
+  "comm_open": false,
+  "ok": true,
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ]
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:set {T1},{T2} working
+exit=1
+--- stderr
+Refusing to set multiple tasks active at once (single-active invariant). Use --force.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:set {T1} bogus
+exit=1
+--- stderr
+status must be one of: pending, analysing, working, completed
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:set {T1} working --json
+exit=0
+--- stdout
+{
+  "ids": [
+    "{T1}"
+  ],
+  "message": "Set {T1} -> working.",
+  "ok": true,
+  "status": "working"
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:set {T2} analysing
+exit=3
+--- stderr
+Blocked: task {T1} is already working. Use --force.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:start nope --json
+exit=3
+--- stdout
+{
+  "code": 3,
+  "error": "Blocked: task {T1} is already working. Finish it or use --force.",
+  "ok": false
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether task:start {T2} --status=paused
+exit=1
+--- stderr
+start --status must be analysing or working.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+
+$ tether human:message wait
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "wait"
+    }
+  ]
+}
+
+$ tether task:start {T2}
+exit=4
+--- stderr
+Blocked: a communication is open (awaiting_user or unread message). Resolve it or use --force.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "wait"
+    }
+  ]
+}
+
+$ tether task:start {T2} --force --status=analysing --json
+exit=0
+--- stdout
+{
+  "ids": [
+    "{T2}"
+  ],
+  "message": "Task {T2} -> analysing.",
+  "ok": true,
+  "recommendations_text": "",
+  "status": "analysing"
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "One",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "working"
+    },
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "analysing"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "wait"
+    }
+  ]
+}
+
+$ tether task:complete {T1} missing-id --result=ok
+exit=0
+--- stdout
+Completed {T1}; logged to finished_tasks.json and removed from channel.
+Warning: no task found for: missing-id
+REMINDER: commit this task's changes now (git add -A && git commit -m "<type>: ..."), then start the next task.
+
+UNREAD MESSAGES (1 - arrived while you worked; NOT marked read):
+  [human] {CLI1}: wait
+Handle these BEFORE the next task; mark read via <CLI> inbox:mark-read <ids>.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "analysing"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "wait"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "One",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "ok",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+
+$ tether task:complete nope
+exit=1
+--- stderr
+No task with id: nope
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "analysing"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "wait"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "One",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "ok",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+
+$ tether task:add
+exit=1
+--- stderr
+Usage: <CLI> task:add "description" ["description2" ...]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Two",
+      "ended_at": null,
+      "id": "{T2}",
+      "recommendations": [],
+      "started_at": "<TS>",
+      "status": "analysing"
+    }
+  ],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "wait"
+    }
+  ]
+}
+--- runtime/finished_tasks.json
+[
+  {
+    "completed_at": "<TS>",
+    "description": "One",
+    "ended_at": "<TS>",
+    "id": "{T1}",
+    "recommendations": [],
+    "result": "ok",
+    "started_at": "<TS>",
+    "status": "completed"
+  }
+]
+
