@@ -109,7 +109,7 @@ already happened INSIDE the call. Each cycle you only react to two fields:
    answering, reset the cycle counter to 1.
 
    **Human summon (act NOW, no grace):** when the human mentions you
-   (`@your_supervisor_bot`, `@supervisor`, or a line starting
+   (`@<your_supervisor_bot>` (TELEGRAM_SUPERVISOR_HANDLE), `@supervisor`, or a line starting
    `supervisor:`), `cycle` reports `pending.summoned: true` and bypasses BOTH the
    stand-down and the grace window — answer right away on the human's behalf. A
    non-summon unread human message sets

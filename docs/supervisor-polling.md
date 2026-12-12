@@ -119,7 +119,7 @@ already happened INSIDE the call, so you only have to react to two fields:
    counter to 1.
 
    **Human summon (act NOW, no grace):** if the human posts a message that mentions
-   you (the supervisor bot handle, e.g. `@your_supervisor_bot`, or
+   you (the supervisor bot handle, e.g. `@<your_supervisor_bot>` (TELEGRAM_SUPERVISOR_HANDLE), or
    `@supervisor`, or a line starting `supervisor:`), `cycle` reports
    `pending.summoned: true` and treats every open unanswered question as
    immediately answerable — BOTH the stand-down and the grace window are bypassed.
