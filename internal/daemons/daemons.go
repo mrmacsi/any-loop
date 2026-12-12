@@ -102,7 +102,7 @@ func runsTether(args string) bool {
 		exe, _, _ = strings.Cut(args, " ")
 	}
 	base := strings.ToLower(filepath.Base(strings.ReplaceAll(exe, `\`, "/")))
-	return regexp.MustCompile(`^(php[\d.]*|tether-go)(\.exe)?$`).MatchString(base)
+	return regexp.MustCompile(`^(php[\d.]*|tether|tether-go)(\.exe)?$`).MatchString(base)
 }
 
 // belongsHere: the entry is this install's CLI (PHP entry or Go binary). A

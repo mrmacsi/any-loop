@@ -16,6 +16,7 @@ var rows = []string{
 	"  103 php tether/tether system:auto-respond --interval=20",
 	"  104 php tether/tether poll:run",
 	"  105 /p/tether/bin/tether-go system:listen",
+	"  111 /p/tether/tether system:listen",
 	"  106 vim notes-about-tether-system:listen.txt",
 	"  107 php /other/tether/tether system:listen",
 	"  108 /bin/zsh -c cd /x && php /p/tether/tether system:listen; echo done",
@@ -51,10 +52,10 @@ func keys(m map[int]string) []int {
 func TestMatchingIsScopedToThisInstall(t *testing.T) {
 	var calls []string
 	d := fake("darwin", &calls)
-	if got := keys(d.HostDaemons()); !reflect.DeepEqual(got, []int{101, 102, 103, 105}) {
+	if got := keys(d.HostDaemons()); !reflect.DeepEqual(got, []int{101, 102, 103, 105, 111}) {
 		t.Errorf("daemons = %v (poll:run, other projects and shells must not match)", got)
 	}
-	if got := keys(d.MainListeners()); !reflect.DeepEqual(got, []int{101, 105}) {
+	if got := keys(d.MainListeners()); !reflect.DeepEqual(got, []int{101, 105, 111}) {
 		t.Errorf("main = %v", got)
 	}
 	if got := keys(d.CoachListeners()); !reflect.DeepEqual(got, []int{102}) {
