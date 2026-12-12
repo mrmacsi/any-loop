@@ -19,3 +19,17 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
+      # Runs the mouse mover on the runner's real Windows desktop: moves,
+      # the empty-desktop check (UI Automation) and clicks. Informational
+      # until it has proven stable on hosted runners.
+      - name: awake smoke test (Windows desktop)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          go build -o awake.exe ./tools/awake
+          $p = Start-Process -FilePath .\awake.exe -ArgumentList 'click','interval=1s' -PassThru -NoNewWindow
+          Start-Sleep -Seconds 5
+          Stop-Process -Id $p.Id -Force
+          Get-Content mouse.log
+          if (-not (Select-String -Path mouse.log -Pattern 'move from' -Quiet)) { throw 'no move logged' }

@@ -135,6 +135,12 @@ It runs the preflight again, starts the listener in the background (running it
 again never starts a second one) and ends with `Ready.`. `system:doctor` must
 say `HEALTHY`; `system:stop` stops the listener.
 
+`system:start` also starts the **mouse mover** (`awake`), which keeps the
+computer from going idle while the agent works: every minute it moves the
+mouse to a random spot on the main screen and keeps the display and system
+awake. Turn it off with `TETHER_AWAKE=0` in `.env`; see
+[Mouse mover](#mouse-mover-awake).
+
 ### 6. Start the agent
 
 Open Claude Code, Codex or Cursor **in the project root** and paste:
@@ -205,12 +211,43 @@ each other (Telegram `409` errors) and messages arrive late.
 
 The rules the agent follows are in `tether/docs/` (start at `boot.coder.md`).
 
+## Mouse mover (awake)
+
+Started by `system:start` unless `TETHER_AWAKE=0` is in `.env`. Every
+interval (default 1 minute) it moves the mouse to a random spot on the
+primary screen, and while it runs the display and system do not sleep. It
+only moves by default; with `TETHER_AWAKE_CLICK=1` it also clicks, but only
+on empty desktop (never on a window or the taskbar/Dock; when unsure it does
+not click). Every move and click is logged to `tether/logs/awake.log`.
+
+```
+tether/tether awake:status                 # running? (exit 0 yes, 2 no)
+tether/tether awake:stop                   # stop it
+tether/tether awake:start [click] [interval=30s]   # start it by hand
+tether/tether awake:run   [click] [interval=30s]   # run it in this terminal
+```
+
+It stops by itself when you move the mouse into the **top left corner** of
+the main screen (within 5 px).
+
+**Stopping tether:** `system:stop` in a terminal asks `Stop the mouse mover
+(awake) too? [Y/n]`. `--awake=stop` or `--awake=keep` answers in advance;
+without a terminal (an agent running it) it is left running. When you end
+the loop with `@close`, the agent asks you in a Telegram poll first.
+
+**macOS:** allow the app that runs tether (Terminal, iTerm, Claude, Cursor)
+under System Settings > Privacy & Security > **Accessibility**. Without it
+the pointer still moves but macOS does not count it as activity, and clicks
+are off. **Linux:** needs an X11 session (not Wayland). Details,
+limitations and the standalone program: [tools/awake/README.md](tools/awake/README.md).
+
 ## Commands
 
 `tether/tether list` shows every command; add `--help` to any of them.
 
 ```
 tether/tether system:start | system:stop | system:doctor | system:preflight
+tether/tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
 tether/tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
 tether/tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
 tether/tether poll:run | poll:once                  # the agent's wait loop
@@ -292,6 +329,9 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_GRACE_SECONDS`, `TETHER_REMIND_SECONDS`, `TETHER_REPORT_SECONDS` | Supervisor timings (30 / 1800 / 300) |
 | `TETHER_PROJECT_RULES` | Your project's rules file the agents follow (default `AGENTS.md`) |
 | `TETHER_ROOT`, `TETHER_DIR`, `TETHER_CHANNEL_FILE` | Override the project root, the state folder, the channel file |
+| `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |
+| `TETHER_AWAKE_INTERVAL` | Time between mouse moves, e.g. `30s`, `2m` (default `1m`) |
+| `TETHER_AWAKE_CLICK` | `1` = also click, only on empty desktop (default off) |
 
 Settings already in the environment win over `.env`.
 

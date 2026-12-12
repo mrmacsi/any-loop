@@ -224,6 +224,13 @@ func (c SystemStart) Run(in cli.Input, o cli.IO) int {
 	if c.coachEnabled() {
 		ok = c.ensureCoach(d, o) && ok
 	}
+	// The mouse mover runs on the host (it needs the screen) and never
+	// fails the start: tether works without it.
+	if awakeEnabled(c.A) {
+		startAwake(c.A, d, awakeArgs(c.A, nil), o)
+	} else {
+		o.Line("Awake: off (TETHER_AWAKE=0 in .env).")
+	}
 
 	o.Line("")
 	o.Line("== Tasks ==")
@@ -323,9 +330,11 @@ type SystemStop struct{ A *app.App }
 
 func (SystemStop) Name() string { return "system:stop" }
 func (SystemStop) Description() string {
-	return "Teardown (any OS): stop the listeners + auto-respond (container and host) and verify. [--coach]"
+	return "Teardown (any OS): stop the listeners + auto-respond (container and host) and verify. [--coach] Asks about the mouse mover in a terminal; --awake=stop|keep decides."
 }
-func (SystemStop) Usage() string { return "php .tether/tether system:stop [--coach]" }
+func (SystemStop) Usage() string {
+	return "php .tether/tether system:stop [--coach] [--awake=stop|keep]"
+}
 
 func (c SystemStop) Run(in cli.Input, o cli.IO) int {
 	coachOnly := in.Has("coach")
@@ -339,6 +348,9 @@ func (c SystemStop) Run(in cli.Input, o cli.IO) int {
 		o.Line("No host daemon was running.")
 	} else {
 		o.Line("Stopped host daemon(s): " + daemons.Describe(stopped) + ".")
+	}
+	if !coachOnly {
+		stopAwakeOnStop(c.A, daemonsFor(c.A), in, o)
 	}
 	if len(left) == 0 {
 		o.Line("host: stopped")
@@ -516,6 +528,11 @@ func (c SystemDoctor) Run(in cli.Input, o cli.IO) int {
 		o.Line("[OK ] Coach listener")
 	} else {
 		o.Line("[-- ] Coach listener (not running / not configured)")
+	}
+	if len(d.Awakes()) > 0 {
+		o.Line("[OK ] Awake (mouse mover)")
+	} else {
+		o.Line("[-- ] Awake (mouse mover not running; start: " + c.A.Layout.CLI() + " awake:start)")
 	}
 	bot := "[" + mark(botOK) + "] Coder bot reachable"
 	if botName != "" {

@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    # macOS runner: the Mac builds need cgo (the mouse mover uses Apple's
+    # CoreGraphics); Linux and Windows are cross-compiled without cgo.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -26,7 +28,8 @@ jobs:
             stage="$(mktemp -d)/tether"
             mkdir -p "$stage"
             bin=tether; [ "$os" = windows ] && bin=tether.exe
-            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+            cgo=0; [ "$os" = darwin ] && cgo=1
+            CGO_ENABLED=$cgo GOOS="$os" GOARCH="$arch" go build -trimpath \
               -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o "$stage/$bin" ./cmd/tether
             cp -R docs "$stage/docs"
             cp README.md .env.example "$stage/"
@@ -37,7 +40,7 @@ jobs:
               tar -czf "dist/tether_${os}_${arch}.tar.gz" -C "$(dirname "$stage")" tether
             fi
           done
-          (cd dist && sha256sum * > checksums.txt)
+          (cd dist && shasum -a 256 * > checksums.txt)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

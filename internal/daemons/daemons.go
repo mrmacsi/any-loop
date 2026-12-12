@@ -39,6 +39,10 @@ func New(codeDir, container string) Daemons {
 // followed by a daemon subcommand. Never matches poll:run.
 var daemonRegex = regexp.MustCompile(`(?:"([^"]*tether(?:-go)?(?:\.exe)?)"|'([^']*tether(?:-go)?(?:\.exe)?)'|(\S*tether(?:-go)?(?:\.exe)?))\s+system:(listen|auto-respond)\b`)
 
+// awakeRegex matches the mouse mover (tether awake:run). It is kept apart
+// from the listeners: system:stop leaves it running unless asked.
+var awakeRegex = regexp.MustCompile(`(?:"([^"]*tether(?:-go)?(?:\.exe)?)"|'([^']*tether(?:-go)?(?:\.exe)?)'|(\S*tether(?:-go)?(?:\.exe)?))\s+awake:run\b`)
+
 const coachMarker = "--role=coach"
 
 func (d Daemons) windows() bool { return d.OS == "windows" }
@@ -60,6 +64,32 @@ func (d Daemons) HostDaemons() map[int]string {
 		}
 	}
 	return found
+}
+
+// Awakes are this install's mouse-mover processes (tether awake:run).
+func (d Daemons) Awakes() map[int]string {
+	found := map[int]string{}
+	for pid, args := range d.ProcessList() {
+		if pid == d.Self || !runsTether(args) {
+			continue
+		}
+		if m := awakeRegex.FindStringSubmatch(args); m != nil && d.belongsHere(m[1]+m[2]+m[3]) {
+			found[pid] = args
+		}
+	}
+	return found
+}
+
+// StopAwake kills the mouse movers and returns the pids stopped, sorted.
+func (d Daemons) StopAwake() []int {
+	var stopped []int
+	for pid := range d.Awakes() {
+		if d.kill(pid) {
+			stopped = append(stopped, pid)
+		}
+	}
+	sort.Ints(stopped)
+	return stopped
 }
 
 // MainListeners are the non-coach listeners.
@@ -135,7 +165,7 @@ func (d Daemons) entries() []string {
 		dir = strings.ReplaceAll(dir, "/", `\`)
 	}
 	dir = strings.TrimRight(dir, `/\`)
-	return []string{dir + sep + "tether", dir + sep + "bin" + sep + "tether-go", dir + sep + "bin" + sep + "tether-go.exe"}
+	return []string{dir + sep + "tether", dir + sep + "tether.exe", dir + sep + "bin" + sep + "tether-go", dir + sep + "bin" + sep + "tether-go.exe"}
 }
 
 // ProcessList is every host process as pid -> full command line.

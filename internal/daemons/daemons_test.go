@@ -22,6 +22,11 @@ var rows = []string{
 	"  108 /bin/zsh -c cd /x && php /p/tether/tether system:listen; echo done",
 	`  109 "C:\php\php.exe" "C:\p\tether\tether" system:listen`,
 	`  110 "C:\p\tether\bin\tether-go.exe" system:listen --role=coach`,
+	"  112 /p/tether/tether awake:run interval=1m",
+	"  113 /other/tether/tether awake:run",
+	"  114 /bin/zsh -c /p/tether/tether awake:run",
+	`  115 "C:\p\tether\tether.exe" system:listen`,
+	`  116 C:\p\tether\tether.exe awake:run interval=1m`,
 	"garbage",
 }
 
@@ -66,7 +71,7 @@ func TestMatchingIsScopedToThisInstall(t *testing.T) {
 func TestWindowsMatchingAndStop(t *testing.T) {
 	var calls []string
 	d := fake("windows", &calls)
-	if got := keys(d.HostDaemons()); !reflect.DeepEqual(got, []int{103, 109, 110}) {
+	if got := keys(d.HostDaemons()); !reflect.DeepEqual(got, []int{103, 109, 110, 115}) {
 		t.Errorf("windows daemons = %v", got)
 	}
 	if !strings.HasPrefix(calls[0], "powershell -NoProfile -NonInteractive -EncodedCommand ") {
@@ -119,4 +124,31 @@ func TestSpawnOnHostDetachesAndLogs(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Error("spawned process output not in log")
+}
+
+func TestAwakeIsSeparateFromListeners(t *testing.T) {
+	var calls []string
+	d := fake("darwin", &calls)
+	if got := keys(d.Awakes()); !reflect.DeepEqual(got, []int{112}) {
+		t.Errorf("awakes = %v (other projects and shells must not match)", got)
+	}
+	for pid := range d.HostDaemons() {
+		if pid == 112 {
+			t.Error("system:stop would kill the mouse mover with the listeners")
+		}
+	}
+}
+
+// The Windows install ships tether.exe; it must be recognised as this
+// install's listener and mouse mover (it was not in v1.0.2).
+func TestWindowsExeIsMatched(t *testing.T) {
+	var calls []string
+	d := fake("windows", &calls)
+	main := keys(d.MainListeners())
+	if !reflect.DeepEqual(main, []int{109, 115}) {
+		t.Errorf("windows main listeners = %v, want [109 115]", main)
+	}
+	if got := keys(d.Awakes()); !reflect.DeepEqual(got, []int{116}) {
+		t.Errorf("windows awakes = %v, want [116]", got)
+	}
 }

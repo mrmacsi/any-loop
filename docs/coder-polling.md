@@ -200,6 +200,11 @@ is NOT the command and never arms a close (strict match).
 
 - Consume an @close message like any other (mark read, act on other content);
   no special bookkeeping - the request lives in the message.
+- **Mouse mover:** if `tether/tether awake:status` exits 0 (running), ask
+  before the loop can close: a question with `options` `["a) Stop it too",
+  "b) Keep it running"]`. On a) run `tether/tether awake:stop`; on b) leave
+  it. The open question holds the close until it is answered, so ask it
+  while the listener can still hear the reply.
 - `tether poll:run` fires `close_now: true` / exit 4 only when an unconsumed @close
   exists AND no unread messages, no pending/active tasks, no open questions.
   Anything actionable always wins over closing. It stamps `close_request` (by
