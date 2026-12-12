@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -32,3 +32,31 @@ jobs:
       - name: Capture-Window.ps1
         shell: pwsh
         run: ./tools/capture-window/test.ps1
+      - name: install.ps1 puts 'tether' on PATH
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'stage\tether'
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          go build -ldflags "-X main.version=v0.0.0-ci" -o (Join-Path $stage 'tether.exe') ./cmd/tether
+          Copy-Item -Recurse docs (Join-Path $stage 'docs')
+          Copy-Item README.md, .env.example $stage
+          Set-Content (Join-Path $stage '.gitignore') '*'
+          $zip = Join-Path $env:RUNNER_TEMP 'tether.zip'
+          Compress-Archive -Path $stage -DestinationPath $zip -Force
+          $proj = Join-Path $env:RUNNER_TEMP 'proj'
+          New-Item -ItemType Directory -Force -Path (Join-Path $proj 'sub\deep') | Out-Null
+          Push-Location $proj
+          $env:TETHER_INSTALL_URL = $zip
+          Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1" | Invoke-Expression
+          Set-Location (Join-Path $proj 'sub\deep')
+          $v = tether version
+          Write-Host "plain 'tether version' from a subfolder: $v"
+          if ($v -ne 'tether v0.0.0-ci') { throw "launcher did not reach the project copy: $v" }
+          tether awake:status; Write-Host "awake:status exit $LASTEXITCODE"
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not ($userPath -split ';' | Where-Object { $_ -like '*\tether\bin' })) { throw 'user PATH not updated' }
+          Write-Host "user PATH has the tether bin folder"
+          # Re-install while the launcher is on PATH: must not fail on the in-use exe.
+          Set-Location $proj
+          Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1" | Invoke-Expression
+          Pop-Location

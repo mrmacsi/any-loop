@@ -10,14 +10,18 @@ $ErrorActionPreference = 'Stop'
 
 $dir = if ($env:TETHER_FOLDER) { $env:TETHER_FOLDER } else { 'tether' }
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
-$url = "https://github.com/mrmacsi/any-loop/releases/latest/download/tether_windows_$arch.zip"
+$url = if ($env:TETHER_INSTALL_URL) { $env:TETHER_INSTALL_URL } else { "https://github.com/mrmacsi/any-loop/releases/latest/download/tether_windows_$arch.zip" }
 
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tether-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
     Write-Host "Downloading $url"
     try {
-        Invoke-WebRequest -Uri $url -OutFile (Join-Path $tmp 'tether.zip') -UseBasicParsing
+        if (Test-Path -LiteralPath $url) {
+            Copy-Item -LiteralPath $url (Join-Path $tmp 'tether.zip') # a local archive (testing)
+        } else {
+            Invoke-WebRequest -Uri $url -OutFile (Join-Path $tmp 'tether.zip') -UseBasicParsing
+        }
     } catch {
         # Direct download failed (network, proxy): try the GitHub CLI.
         if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -44,16 +48,34 @@ try {
         Copy-Item (Join-Path $tmp "tether\$f") (Join-Path $dir $f) -Force
     }
 
+    # A 'tether' command on your PATH (user PATH, no admin): typed in any
+    # project folder it runs that project's tether, so no .\tether\tether.
+    $binDir = Join-Path $env:LOCALAPPDATA 'tether\bin'
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    $launcher = Join-Path $binDir 'tether.exe'
+    if (Test-Path $launcher) {
+        # A running launcher cannot be overwritten, but it can be renamed.
+        Move-Item $launcher "$launcher.old-$([DateTime]::Now.Ticks)" -Force -ErrorAction SilentlyContinue
+    }
+    Copy-Item (Join-Path $tmp 'tether\tether.exe') $launcher -Force
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if (-not (($userPath -split ';') -contains $binDir)) {
+        $newPath = if ($userPath) { "$userPath;$binDir" } else { $binDir }
+        [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+    }
+    if (-not (($env:Path -split ';') -contains $binDir)) { $env:Path = "$env:Path;$binDir" }
+
     Write-Host ''
     & $exe version
     if ($updated) {
-        Write-Host "Updated. Start the listener again: $dir\tether system:start"
+        Write-Host "Updated. Start the listener again: tether system:start"
     } else {
         Write-Host "Installed into .\$dir. Next:"
         Write-Host "  1. Create .env here in the project root with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (template: $dir\.env.example)"
-        Write-Host "  2. $dir\tether system:start"
+        Write-Host "  2. tether system:start"
         Write-Host "  3. Tell your agent: Read $dir/docs/boot.coder.md and do exactly what it says."
     }
+    Write-Host "From now on just type tether in this folder (e.g. tether update). New terminals pick it up automatically."
 } finally {
     Remove-Item -Recurse -Force $tmp
 }

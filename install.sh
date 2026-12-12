@@ -60,13 +60,39 @@ for f in README.md .env.example .gitignore; do
   cp "$TMP/tether/$f" "$DIR/$f"
 done
 
+# A 'tether' command on your PATH: typed in any project folder it runs that
+# project's tether, so there is no tether/tether to type.
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+cp "$TMP/tether/tether" "$BIN/tether.new" && chmod +x "$BIN/tether.new" && mv "$BIN/tether.new" "$BIN/tether"
+case ":$PATH:" in
+  *":$BIN:"*) ON_PATH=1 ;;
+  *) ON_PATH=0 ;;
+esac
+if [ "$ON_PATH" = 0 ]; then
+  case "$(basename "${SHELL:-sh}")" in
+    zsh) RC="$HOME/.zshrc" ;;
+    bash) if [ "$(uname -s)" = Darwin ]; then RC="$HOME/.bash_profile"; else RC="$HOME/.bashrc"; fi ;;
+    *) RC="$HOME/.profile" ;;
+  esac
+  LINE='export PATH="$HOME/.local/bin:$PATH"'
+  if ! grep -qsF "$LINE" "$RC"; then
+    printf '\n# tether\n%s\n' "$LINE" >> "$RC"
+    echo "Added ~/.local/bin to your PATH in $RC."
+  fi
+fi
+
 echo
 "$DIR/tether" version
 if [ "$UPDATED" = 1 ]; then
-  echo "Updated. Start the listener again: $DIR/tether system:start"
+  echo "Updated. Start the listener again: tether system:start"
 else
   echo "Installed into ./$DIR. Next:"
   echo "  1. Create .env here in the project root with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (template: $DIR/.env.example)"
-  echo "  2. $DIR/tether system:start"
+  echo "  2. tether system:start"
   echo "  3. Tell your agent: Read $DIR/docs/boot.coder.md and do exactly what it says."
+fi
+echo "From now on just type tether in this folder (e.g. tether update)."
+if [ "$ON_PATH" = 0 ]; then
+  echo "Open a new terminal first (or run: export PATH=\"\$HOME/.local/bin:\$PATH\")."
 fi

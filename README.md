@@ -64,11 +64,16 @@ curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | 
 
 This downloads the right build for your computer into a `tether` folder in
 your project (`tether.exe` on Windows, `tether` elsewhere, plus `docs/`).
-Check it:
+
+It also adds a **`tether` command** to your PATH (Windows: your user PATH,
+no admin needed; macOS/Linux: `~/.local/bin`, added to your shell profile).
+Typed in a project folder (or any folder below it), `tether` runs that
+project's own copy, so you never type `tether/tether` or `.\tether\tether`
+(those still work). On macOS/Linux open a new terminal once after the first
+install. Check it:
 
 ```
-.\tether\tether version        # Windows
-tether/tether version          # macOS / Linux
+tether version
 ```
 
 Any folder name works: `$env:TETHER_FOLDER="my-folder"` before the install on
@@ -115,8 +120,7 @@ it.
 ### 5. Check and start
 
 ```
-.\tether\tether system:preflight     # Windows
-tether/tether system:preflight       # macOS / Linux
+tether system:preflight
 ```
 
 It must end with `Result: READY`. If not, each `PROBLEM:` line comes with a
@@ -127,8 +131,7 @@ needs it.
 Then start the Telegram listener:
 
 ```
-.\tether\tether system:start         # Windows
-tether/tether system:start           # macOS / Linux
+tether system:start
 ```
 
 It runs the preflight again, starts the listener in the background (running it
@@ -156,8 +159,7 @@ From then on you talk to the agent from Telegram.
 From the project root:
 
 ```
-.\tether\tether update          # Windows
-tether/tether update            # macOS / Linux
+tether update
 ```
 
 It downloads the latest release for your computer, checks it against the
@@ -166,15 +168,17 @@ messages, tasks, logs and settings. If the listener or the mouse mover was
 running, it restarts them on the new version. Nothing updates by itself: it
 only runs when you type it.
 
-- `tether/tether update --check` only says whether a newer version exists.
-- `tether/tether version` shows the version you have.
+- `tether update --check` only says whether a newer version exists.
+- `tether version` shows the version you have.
 - **Windows:** a running program cannot be overwritten, so the old
   `tether.exe` is renamed to `tether.exe.old` and deleted the next time
   tether runs. No reinstall, no admin rights.
 - If an agent is running, tell it to re-read `tether/docs/boot.coder.md`
   afterwards (the docs may have changed).
-- **v1.0.2 and older** do not have `update` yet: run the install command from
-  step 3 once (same folder; it keeps your data). After that, `update` works.
+- **Installed before v1.0.4?** Run the install command from step 3 once more
+  (same folder; it keeps your data). That adds the plain `tether` command
+  (and, for v1.0.2 and older, `update`). After that, `tether update` is all
+  you need.
 
 ### Uninstalling
 
@@ -184,8 +188,7 @@ From the project root:
    close it too: Ctrl+C in its window, or end its `tether` process):
 
    ```
-   .\tether\tether system:stop        # Windows
-   tether/tether system:stop          # macOS / Linux
+   tether system:stop
    ```
 
 2. Delete the tether folder. It holds the program, the docs and everything
@@ -199,7 +202,11 @@ From the project root:
 3. Delete `.env` too if only tether used it (`Remove-Item .env` /
    `rm .env`). Your project's code is never touched.
 
-4. Optional: in Telegram, message `@BotFather`, send `/deletebot` and pick the
+4. Once no project uses tether any more, remove the `tether` command too:
+   Windows `Remove-Item -Recurse $env:LOCALAPPDATA\tether` (the leftover
+   PATH entry is harmless), macOS/Linux `rm ~/.local/bin/tether`.
+
+5. Optional: in Telegram, message `@BotFather`, send `/deletebot` and pick the
    bot, if you no longer need it.
 
 ### One bot per running computer/project
@@ -211,8 +218,11 @@ each other (Telegram `409` errors) and messages arrive late.
 
 ### Troubleshooting
 
-- **`not found` for `tether\tether`**: you are not in the project root. `cd`
-  to the folder that holds `tether\` and `.env`.
+- **`tether` is not recognized / command not found**: open a new terminal
+  (the PATH change applies to new ones), or run the install command once
+  more. Until then `.\tether\tether` (Windows) or `tether/tether` works.
+- **`No tether folder found here or above`**: you are outside the project.
+  `cd` to the folder that holds `tether\` and `.env` (or any folder inside it).
 - **`TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID missing`**: `.env` is not in the
   project root, or the names are misspelled.
 - **Messages arrive late, `409` in `tether/logs/listen.log`**: another
@@ -240,10 +250,10 @@ on empty desktop (never on a window or the taskbar/Dock; when unsure it does
 not click). Every move and click is logged to `tether/logs/awake.log`.
 
 ```
-tether/tether awake:status                 # running? (exit 0 yes, 2 no)
-tether/tether awake:stop                   # stop it
-tether/tether awake:start [click] [interval=30s]   # start it by hand
-tether/tether awake:run   [click] [interval=30s]   # run it in this terminal
+tether awake:status                 # running? (exit 0 yes, 2 no)
+tether awake:stop                   # stop it
+tether awake:start [click] [interval=30s]   # start it by hand
+tether awake:run   [click] [interval=30s]   # run it in this terminal
 ```
 
 It stops by itself when you move the mouse into the **top left corner** of
@@ -262,19 +272,19 @@ limitations and the standalone program: [tools/awake/README.md](tools/awake/READ
 
 ## Commands
 
-`tether/tether list` shows every command; add `--help` to any of them.
+`tether list` shows every command; add `--help` to any of them.
 
 ```
-tether/tether system:start | system:stop | system:doctor | system:preflight
-tether/tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
-tether/tether update [--check]                      # update in place to the latest release
-tether/tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
-tether/tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
-tether/tether poll:run | poll:once                  # the agent's wait loop
-tether/tether task:list | task:add | task:start | task:set | task:complete | task:resolve
-printf '%s' '<json>' | tether/tether state:write    # agent status, questions, next steps
-tether/tether human:message "text"                  # talk to the agent from the terminal
-tether/tether system:purge                          # delete the bot's recent chat messages
+tether system:start | system:stop | system:doctor | system:preflight
+tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
+tether update [--check]                      # update in place to the latest release
+tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
+tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
+tether poll:run | poll:once                  # the agent's wait loop
+tether task:list | task:add | task:start | task:set | task:complete | task:resolve
+printf '%s' '<json>' | tether state:write    # agent status, questions, next steps
+tether human:message "text"                  # talk to the agent from the terminal
+tether system:purge                          # delete the bot's recent chat messages
 ```
 
 Status commands: send just `@tasks`, `@pending` or `@completed` to the bot and
@@ -289,13 +299,13 @@ whisper.cpp and ffmpeg are installed (`TETHER_WHISPER_BIN`, `TETHER_WHISPER_MODE
 ## Admin page
 
 ```
-tether/tether admin:serve [--host=127.0.0.1] [--port=8787] [--notify]
+tether admin:serve [--host=127.0.0.1] [--port=8787] [--notify]
 ```
 
 Opens a local page (http://127.0.0.1:8787/) to view and edit `docs/*.md`,
 `docs/*.json` and the live `tether.json` (JSON is validated before saving).
 `--notify` sends the link to Telegram. For access from a phone on the same
-Wi-Fi, set a login with `tether/tether admin:set-password <username>` (type the
+Wi-Fi, set a login with `tether admin:set-password <username>` (type the
 password, 8+ characters, stored hashed) and run with `TETHER_ADMIN_LAN=1` and
 `--host=0.0.0.0`.
 

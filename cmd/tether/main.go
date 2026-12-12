@@ -17,15 +17,18 @@ import (
 var version = "dev"
 
 func main() {
+	if exe, err := os.Executable(); err == nil {
+		update.CleanOld(exe) // leftovers of a Windows update
+	}
+	if handled, code := launch(); handled {
+		os.Exit(code)
+	}
 	if len(os.Args) > 1 && (os.Args[1] == "version" || os.Args[1] == "--version") {
 		fmt.Println("tether " + version)
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "update" {
 		os.Args[1] = "system:update"
-	}
-	if exe, err := os.Executable(); err == nil {
-		update.CleanOld(exe) // leftovers of a Windows update
 	}
 	a := app.New(codeDir())
 	a.Version = version
