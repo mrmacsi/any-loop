@@ -31,7 +31,7 @@ final class ReadCommand extends Command
         $store = new ChannelStore;
         $data = $store->read();
         if ($data === null) {
-            $output->error('.tether.json missing or unparseable (user may be mid-edit).');
+            $output->error('Channel '.tether_channel().' missing or unparseable (user may be mid-edit).');
 
             return ExitCode::ERROR;
         }

@@ -68,12 +68,28 @@ final class Daemons
     {
         $found = [];
         foreach ($this->processList() as $pid => $args) {
-            if ($pid !== getmypid() && preg_match(self::DAEMON_REGEX, $args, $m) === 1 && $this->belongsHere($m[1] ?: ($m[2] ?: $m[3]))) {
+            if ($pid !== getmypid() && self::runsPhp($args)
+                && preg_match(self::DAEMON_REGEX, $args, $m) === 1 && $this->belongsHere($m[1] ?: ($m[2] ?: $m[3]))) {
                 $found[$pid] = $args;
             }
         }
 
         return $found;
+    }
+
+    /**
+     * Whether the process itself is PHP (php, php8.3, php.exe, ...). A shell or
+     * editor whose arguments merely mention `tether system:listen` must never
+     * count as a listener, or be stopped as one.
+     */
+    private static function runsPhp(string $args): bool
+    {
+        $args = ltrim($args);
+        $exe = $args !== '' && $args[0] === '"'
+            ? substr($args, 1, (int) strpos($args, '"', 1) - 1)
+            : (string) strtok($args, ' ');
+
+        return preg_match('/^php[\d.]*(\.exe)?$/i', basename(str_replace('\\', '/', $exe))) === 1;
     }
 
     /** Absolute path of this install's CLI entry script. */
@@ -87,7 +103,7 @@ final class Daemons
     /**
      * Whether a daemon's entry script is this install's, so another project's
      * listener on the same machine is never mistaken for ours or stopped. A
-     * relative entry (`php .tether/tether ...`) cannot be tied to a project, so
+     * relative entry (`php tether/tether ...`) cannot be tied to a project, so
      * it counts as ours, as it always did.
      */
     private function belongsHere(string $entry): bool
@@ -194,7 +210,7 @@ final class Daemons
             $prefix = 'env '.implode(' ', $pairs).' ';
         }
         $argv = implode(' ', array_map('escapeshellarg', $args));
-        [$code] = $this->run('docker exec -d '.escapeshellarg((string) $this->container).' '.$prefix.'php .tether/tether '.$argv);
+        [$code] = $this->run('docker exec -d '.escapeshellarg((string) $this->container).' '.$prefix.tether_cli().' '.$argv);
 
         return $code === 0;
     }

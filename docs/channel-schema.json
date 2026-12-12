@@ -1,5 +1,5 @@
 {
-  "_comment": "Fixed schema of .tether/tether.json (annotated example, not live data). Agent-owned keys: status, agent_reasoning, questions_for_user, next_actions, dry_run - written ONLY via `tether state:write`. Script-owned keys: tasks, agents, user_communications - never hand-edit.",
+  "_comment": "Fixed schema of tether/tether.json (annotated example, not live data). Agent-owned keys: status, agent_reasoning, questions_for_user, next_actions, dry_run - written ONLY via `tether state:write`. Script-owned keys: tasks, agents, user_communications - never hand-edit.",
   "status": "working | awaiting_user | blocked | done | idle",
   "agent_reasoning": ["2-3 bullets"],
   "questions_for_user": [

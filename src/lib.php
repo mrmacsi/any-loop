@@ -31,10 +31,12 @@ function tether_dir(): string
 }
 
 /**
- * Project root. Order: env TETHER_ROOT (realpath'd); else the parent folder when
- * this tool lives in a folder named `.tether` (installed in a host project); else
- * the tool folder itself (standalone, run straight from the any-loop repo).
- * Reads the process env only (no .env) because .env itself loads from here.
+ * Project root. Order: env TETHER_ROOT (realpath'd); a tool folder named
+ * `.tether` (older installs) -> its parent; the parent holds `.env` -> parent;
+ * the tool folder holds `.env` -> the tool folder itself (standalone, run
+ * straight from an any-loop checkout); otherwise the parent, since the
+ * documented install is a folder (any name, e.g. `tether/`) in the project. Reads the process env only (no .env)
+ * because .env itself loads from here.
  */
 function tether_root(): string
 {
@@ -46,8 +48,48 @@ function tether_root(): string
     }
 
     $tool = realpath(dirname(__DIR__)) ?: dirname(__DIR__);
+    $parent = dirname($tool);
 
-    return basename($tool) === '.tether' ? dirname($tool) : $tool;
+    return match (true) {
+        basename($tool) === '.tether', is_file($parent.'/.env') => $parent,
+        is_file($tool.'/.env') => $tool,
+        default => $parent,
+    };
+}
+
+/**
+ * The tool folder relative to the project root, with forward slashes: e.g.
+ * `tether`, `.tether`, or `.` when standalone. Absolute when the tool lives
+ * outside the root. Lets every printed path and command follow whatever name
+ * the folder was cloned under.
+ */
+function tether_rel_dir(): string
+{
+    $root = rtrim(str_replace('\\', '/', tether_root()), '/');
+    $tool = rtrim(str_replace('\\', '/', realpath(tether_dir()) ?: tether_dir()), '/');
+    if ($tool === $root) {
+        return '.';
+    }
+
+    return str_starts_with($tool, $root.'/') ? substr($tool, strlen($root) + 1) : $tool;
+}
+
+/** A path inside the tool folder, relative to the project root (e.g. `tether/docs/boot.coder.md`). */
+function tether_path(string $sub = ''): string
+{
+    $rel = tether_rel_dir();
+    $sub = ltrim(str_replace('\\', '/', $sub), '/');
+    if ($rel === '.') {
+        return $sub === '' ? '.' : $sub;
+    }
+
+    return $sub === '' ? $rel : $rel.'/'.$sub;
+}
+
+/** The command that runs this CLI from the project root, e.g. `php tether/tether`. */
+function tether_cli(): string
+{
+    return 'php '.tether_path('tether');
 }
 
 /**
@@ -1416,7 +1458,7 @@ function tether_coder_self_remind_anchor_text(): string
         "7. Supervisor 're-read' reminders: re-read the full docs, always.\n".
         "8. TELEGRAM ONLY: write nothing in the desktop chat.\n".
         "9. One task at a time via tether task:*, commit after each.\n".
-        "Re-read .tether/docs/boot.coder.md + coder-polling.md ONLY if any line above is unfamiliar\n".
+        'Re-read '.tether_path('docs/boot.coder.md')." + coder-polling.md ONLY if any line above is unfamiliar\n".
         "or your context was just summarized.\n";
 }
 

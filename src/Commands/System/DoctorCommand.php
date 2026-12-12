@@ -153,7 +153,7 @@ final class DoctorCommand extends Command
         $output->line('== Tether comms doctor ==');
         $output->line('['.$mark($coderUp).'] Coder listener (consumes messages + poll votes)');
         if (! $coderUp) {
-            $output->line('       -> DOWN. Run: php .tether/tether system:start   (it (re)starts the coder listener)');
+            $output->line('       -> DOWN. Run: '.tether_cli().' system:start   (it (re)starts the coder listener)');
         }
         $output->line('['.($coachProcs !== [] ? 'OK ' : '-- ').'] Coach listener'.($coachProcs === [] ? ' (not running / not configured)' : ''));
         $output->line('['.$mark($botOk).'] Coder bot reachable'.($botName ? " (@{$botName})" : '').($botError ? " — {$botError}" : ''));

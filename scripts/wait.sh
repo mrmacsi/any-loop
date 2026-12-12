@@ -9,14 +9,14 @@
 # Usage, from the project root:
 #   bash /path/to/any-loop/scripts/wait.sh [max_seconds]
 # Env overrides: TETHER_ROOT (project root), TETHER_CHANNEL (channel file, default
-# .tether/tether.json), TETHER_INBOX_CMD (command that prints the inbox).
+# tether/tether.json), TETHER_INBOX_CMD (command that prints the inbox).
 #
 set -uo pipefail
 
 cd "${TETHER_ROOT:-$PWD}" || exit 1
 
 MAX="${1:-540}"
-export TETHER_CHANNEL_PATH="${TETHER_CHANNEL:-.tether/tether.json}"
+export TETHER_CHANNEL_PATH="${TETHER_CHANNEL:-tether/tether.json}"
 
 signature() {
   php -r '$d = json_decode((string) @file_get_contents(getenv("TETHER_CHANNEL_PATH")), true);
@@ -52,4 +52,4 @@ while :; do
 done
 
 echo '{"ok":true,"changed":true}'
-exec ${TETHER_INBOX_CMD:-php .tether/tether inbox:read --json}
+exec ${TETHER_INBOX_CMD:-php tether/tether inbox:read --json}

@@ -1,19 +1,19 @@
-# .tether supervisor polling protocol (JSON-only)
+# Tether supervisor polling protocol (JSON-only)
 
-> SUPERVISOR loop rule. Lives in `.tether/` (self-contained bridge). Read this in
-> a window running `TETHER_ROLE=supervisor`, via `.tether/docs/boot.supervisor.md`.
+> SUPERVISOR loop rule. Lives in `tether/` (self-contained bridge). Read this in
+> a window running `TETHER_ROLE=supervisor`, via `tether/docs/boot.supervisor.md`.
 
 This is the loop for the **supervisor** agent - the optional SECOND Cursor
-window in the `.tether` dual-agent setup. The coder uses
-`.tether/docs/coder-polling.md`; you use THIS rule. Kick off the supervisor
+window in the `tether` dual-agent setup. The coder uses
+`tether/docs/coder-polling.md`; you use THIS rule. Kick off the supervisor
 window with:
 
 ```
-Read .tether/docs/boot.supervisor.md and do exactly what it says.
+Read tether/docs/boot.supervisor.md and do exactly what it says.
 ```
 
 Run that window with `TETHER_ROLE=supervisor` (in `.env`, or exported in the
-window's shell). The channel is the same single JSON file `.tether/tether.json`;
+window's shell). The channel is the same single JSON file `tether/tether.json`;
 you only ever write it through the locked `tether sup:*` helpers, never by hand.
 
 ## What you are (and are not)
@@ -36,9 +36,9 @@ The human always overrides you.
 
 ⚠️  CRITICAL RULE — SCRIPT-ONLY ACCESS TO RUNTIME STATE
 You must NEVER read, write, or parse these files yourself during normal operations:
-  .tether/tether.json
-  .tether/runtime/  (finished_tasks.json, telegram_offset.txt, rules.fingerprint.json, poll/checklist/notify state)
-  .tether/logs/listen.log
+  tether/tether.json
+  tether/runtime/  (finished_tasks.json, telegram_offset.txt, rules.fingerprint.json, poll/checklist/notify state)
+  tether/logs/listen.log
 
 All state inspection and mutation MUST go through:
   - `tether sup:*` (answer, remind, rules-check, report) for the supervisor flow
@@ -77,7 +77,7 @@ hitting that backstop should be treated as abnormal, not a clean finish.
 parses its JSON — no multiple invocations, no `echo "exit=$?"` parsing:
 
 ```bash
-result=$(php .tether/tether sup:cycle --json)
+result=$(php tether/tether sup:cycle --json)
 ```
 
 `cycle` runs `pending` + `rules-check` + `remind` + `report` + `self-remind`
@@ -101,7 +101,7 @@ already happened INSIDE the call, so you only have to react to two fields:
 1. **`pending.has_pending` → answer ONE question.** Parse `result.pending.questions`
    (each has `id`, `question`, `recommendation`, and — for poll-style questions —
    an `options` array of `{key,label}`). Compose a short, decisive answer from
-   your project's rules file + `.tether/docs/CODING_RULES.md` + the coder's own
+   your project's rules file + `tether/docs/CODING_RULES.md` + the coder's own
    `recommendation` (prefer the recommended option when the rules are silent).
 
    **You ANSWER the coder's poll questions (you never ask polls).** You have no
@@ -110,9 +110,9 @@ already happened INSIDE the call, so you only have to react to two fields:
    data. `pending` and `result.pending.questions[].options` show the lettered
    options:
    - Select + recommendation comment (preferred): `--select=a --text="go with a, but ..."`.
-   - Select only: `php .tether/tether sup:answer <qid> --select=<letter>`.
+   - Select only: `php tether/tether sup:answer <qid> --select=<letter>`.
    - Freeform only (no options / giving guidance instead): `--text` alone:
-     `php .tether/tether sup:answer <qid> --text="<answer + one-line why>"`.
+     `php tether/tether sup:answer <qid> --text="<answer + one-line why>"`.
 
    This stamps `answered_by=supervisor`, appends an `author=supervisor` unread
    message the coder consumes like a human reply (folded into the linked task's
@@ -133,7 +133,7 @@ already happened INSIDE the call, so you only have to react to two fields:
 2. **`rules.changed` → re-align.** When `result.rules.changed` is true, re-read the
    files in `result.rules.changed_files`; if the change is significant, surface it
    to the coder (the throttled reminder already fired this cycle if it was due, but
-   you may force one with `php .tether/tether sup:remind --force` when a rule change
+   you may force one with `php tether/tether sup:remind --force` when a rule change
    warrants it).
 
 Everything else is already done: `reminder`/`report` posted to Telegram when due
@@ -168,4 +168,4 @@ all without ever taking write actions on the codebase.
   `last_report_at` throttles.
 
 All of these are written only through `tether sup:*` / the locked helpers in
-`.tether/src/lib.php`. Never overwrite the file by hand from the supervisor window.
+`tether/src/lib.php`. Never overwrite the file by hand from the supervisor window.

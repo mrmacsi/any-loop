@@ -465,13 +465,19 @@ check('preflight: never prints secret values', ! str_contains($pfOkRaw, 'secret-
 $rootProbe = static function (string $libCopy) use ($bin): string {
     return trim((string) shell_exec('env -u TETHER_ROOT '.$bin.' -r '.escapeshellarg('require '.var_export($libCopy, true).'; echo tether_root();').' 2>/dev/null'));
 };
-foreach (['standalone' => 'any-loop-copy', 'installed' => '.tether'] as $label => $folder) {
+foreach (['standalone' => 'any-loop-copy', 'installed' => '.tether', 'named' => 'tether', 'renamed' => 'agent-bridge'] as $label => $folder) {
     $dir = $pfBase.'/'.$label.'/'.$folder;
     mkdir($dir.'/src', 0775, true);
     copy($toolDir.'/src/lib.php', $dir.'/src/lib.php');
 }
-check('tether_root: standalone = tool dir', $rootProbe($pfBase.'/standalone/any-loop-copy/src/lib.php') === realpath($pfBase.'/standalone/any-loop-copy'));
+touch($pfBase.'/standalone/any-loop-copy/.env');
+touch($pfBase.'/renamed/.env');
+check('tether_root: standalone (.env in the tool folder) = tool dir', $rootProbe($pfBase.'/standalone/any-loop-copy/src/lib.php') === realpath($pfBase.'/standalone/any-loop-copy'));
 check('tether_root: installed = parent of .tether', $rootProbe($pfBase.'/installed/.tether/src/lib.php') === realpath($pfBase.'/installed'));
+check('tether_root: visible tether/ folder, no .env yet = parent', $rootProbe($pfBase.'/named/tether/src/lib.php') === realpath($pfBase.'/named'));
+check('tether_root: any folder name, .env in parent = parent', $rootProbe($pfBase.'/renamed/agent-bridge/src/lib.php') === realpath($pfBase.'/renamed'));
+$relProbe = trim((string) shell_exec('env -u TETHER_ROOT '.$bin.' -r '.escapeshellarg('require '.var_export($pfBase.'/renamed/agent-bridge/src/lib.php', true).'; echo tether_cli(), "|", tether_path("docs/boot.coder.md");').' 2>/dev/null'));
+check('tether_cli/path follow the folder name', $relProbe === 'php agent-bridge/tether|agent-bridge/docs/boot.coder.md');
 check('tether_root: TETHER_ROOT wins', trim((string) shell_exec('TETHER_ROOT='.escapeshellarg($pfBase.'/empty').' '.$bin.' -r '.escapeshellarg('require '.var_export($pfBase.'/installed/.tether/src/lib.php', true).'; echo tether_root();').' 2>/dev/null')) === realpath($pfBase.'/empty'));
 exec('rm -rf '.escapeshellarg($pfBase));
 
@@ -512,10 +518,11 @@ $psRows = [
     '  105 "C:\\php\\php.exe" "C:\\p\\.tether\\tether" system:listen',
     '  106 vim notes-about-tether-system:listen.txt',
     '  107 php /other/.tether/tether system:listen',
-    '  108 "C:\\p\\.tether\\tether" system:listen --role=coach',
+    '  108 "C:\\php\\php.exe" "C:\\p\\.tether\\tether" system:listen --role=coach',
+    '  109 /bin/zsh -c cd /x && php /p/.tether/tether system:listen; echo done',
     'garbage line',
 ];
-check('Daemons: parses pid + command lines', count(Daemons::parseProcessLines($psRows)) === 8);
+check('Daemons: parses pid + command lines', count(Daemons::parseProcessLines($psRows)) === 9);
 
 $calls = [];
 $fakeRunner = static function (string $cmd) use (&$calls, $psRows): array {
@@ -524,7 +531,7 @@ $fakeRunner = static function (string $cmd) use (&$calls, $psRows): array {
     return str_starts_with($cmd, 'ps ') || str_starts_with($cmd, 'powershell') ? [0, $psRows] : [0, []];
 };
 $unix = new Daemons('/p/.tether', null, 'Darwin', $fakeRunner);
-check('Daemons: matches this install\'s listeners + auto-respond, never poll:run or another project', array_keys($unix->hostDaemons()) === [101, 102, 103]);
+check('Daemons: matches this install\'s listeners + auto-respond, never poll:run, another project or a shell mentioning it', array_keys($unix->hostDaemons()) === [101, 102, 103]);
 check('Daemons: main listeners exclude the coach', array_keys($unix->hostMainListeners()) === [101]);
 check('Daemons: coach listeners only', array_keys($unix->hostCoachListeners()) === [102]);
 check('Daemons: no container configured = not running', $unix->containerRunning() === false);

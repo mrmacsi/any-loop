@@ -1,5 +1,7 @@
-# Run from the host project root: docker compose -f .tether/docker-compose.yml ...
-# The project root is mounted at /workspace, so this repo is /workspace/.tether.
+# Run from the host project root: docker compose -f tether/docker-compose.yml ...
+# (use your folder's name if you cloned tether under another one). The project
+# root is mounted at /workspace; the entrypoint finds the tether folder in it
+# by its contents, so the folder can have any name.
 name: tether
 
 x-tether: &tether
@@ -9,7 +11,9 @@ x-tether: &tether
   env_file:
     - path: ../.env
       required: false
-  entrypoint: ["php", ".tether/tether"]
+  environment:
+    TETHER_ROOT: /workspace
+  entrypoint: ["tether-entry"]
 
 services:
   tether:

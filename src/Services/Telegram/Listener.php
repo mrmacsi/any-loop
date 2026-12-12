@@ -263,7 +263,7 @@ final class Listener
 
         // Return path relative to the project root so the path is valid
         // regardless of whether the listener runs inside Docker or on the host.
-        return '.tether/inbox/'.$updateId.'.'.$ext;
+        return tether_path('inbox/'.$updateId.'.'.$ext);
     }
 
     private function readOffset(): int

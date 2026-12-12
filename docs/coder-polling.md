@@ -1,8 +1,8 @@
-# Coder polling protocol (.tether/tether.json, JSON-only)
+# Coder polling protocol (tether/tether.json, JSON-only)
 
-CODER loop rule, read on kickoff via `.tether/docs/boot.coder.md`. The supervisor
-uses `.tether/docs/supervisor-polling.md`. The channel is one JSON file,
-`.tether/tether.json`, in the gitignored `.tether/` folder. The user opts in
+CODER loop rule, read on kickoff via `tether/docs/boot.coder.md`. The supervisor
+uses `tether/docs/supervisor-polling.md`. The channel is one JSON file,
+`tether/tether.json`, in the gitignored `tether/` folder. The user opts in
 with any phrase like "ask me in the tether", "wait for my reply in the tether",
 or the standard kickoff - treat close paraphrases as the same opt-in.
 
@@ -13,8 +13,8 @@ new message as the new prompt and drop conflicting plans.
 ## Hard constraints, runtime state, bootstrap
 
 The hard constraints (1-9), the script-only rule for runtime state and the
-kickoff steps live ONLY in `.tether/docs/boot.coder.md`; they apply here
-unchanged and are not repeated. `php .tether/tether list` shows every command.
+kickoff steps live ONLY in `tether/docs/boot.coder.md`; they apply here
+unchanged and are not repeated. `php tether/tether list` shows every command.
 
 ## Channel schema (fixed)
 
@@ -23,7 +23,7 @@ or fences. You WRITE only the agent-owned keys (`status`, `agent_reasoning`,
 `questions_for_user`, `next_actions`, `dry_run`) via `tether state:write`; the scripts
 own `tasks`, `agents`, `user_communications` - never hand-edit them.
 
-The full annotated schema lives at `.tether/docs/channel-schema.json`. You do
+The full annotated schema lives at `tether/docs/channel-schema.json`. You do
 NOT need it in context for normal operation (state:write validates for you) -
 read it only when you need to check an exact field shape.
 
@@ -82,7 +82,7 @@ Rules:
 - `tether task:*` auto-notifies Telegram on add/start/complete (deduped;
   `--no-notify` to suppress). Every notify carries the tasks block.
 - **Memory anchor:** each time `finished_tasks.json` crosses a multiple of 10,
-  re-read `.tether/docs/boot.coder.md`, restate the hard constraints and the
+  re-read `tether/docs/boot.coder.md`, restate the hard constraints and the
   original ask, confirm current work still serves it.
 
 ## Commit after every task (mandatory)
@@ -127,7 +127,7 @@ destroy`, deploy to prod, etc.):
 Before any commit, prod write, or finalize - including right after you think a
 task is complete:
 
-- `php .tether/tether inbox:read --json` (never eyeball the raw file -
+- `php tether/tether inbox:read --json` (never eyeball the raw file -
   hand-parsing once caused a missed reply). Exit 2 = none, 0 = unread present.
   Messages are auto-marked read on output; no separate mark-read step needed.
 - Act on unread messages in order; if they conflict with your planned action,
@@ -137,17 +137,17 @@ task is complete:
 
 **Preferred when the host supports it:** if your host can run a shell command
 in the background and wake you when it exits (e.g. Claude Code
-`run_in_background`), run `php .tether/tether poll:run` that way and wait for
+`run_in_background`), run `php tether/tether poll:run` that way and wait for
 the exit notification. It owns the whole cadence internally and wakes you only
 when something is actionable, so idle cycles cost no agent turns or tokens.
 Re-launch it after every action.
 
-**Primary method otherwise:** use `php .tether/tether poll:once` via Shell with
+**Primary method otherwise:** use `php tether/tether poll:once` via Shell with
 `block_until_ms` set to the recommended wait time (from `next_wait_ms` in its
 output). This runs a single poll cycle and returns immediately with status:
 
 ```bash
-php .tether/tether poll:once
+php tether/tether poll:once
 ```
 
 Parse its JSON output. Exit codes: **0** = act now (unread message, pending task
@@ -160,9 +160,9 @@ Then use `Await` (AwaitShell) with `block_until_ms` set to the returned
 the user the wait.
 
 **Fallback method:** if `poll:once` fails or behaves unexpectedly, fall back to
-`php .tether/tether poll:run` (blocking) via Shell with a large block_until_ms -
+`php tether/tether poll:run` (blocking) via Shell with a large block_until_ms -
 it owns the full cadence internally and returns only when actionable. Or use
-`php .tether/tether inbox:read --json` directly with 30-60s Await intervals.
+`php tether/tether inbox:read --json` directly with 30-60s Await intervals.
 
 - Cadence: 30 s per cycle for cycles 1-20, then 60 s through cycle 100 (the
   idle cap). No other tiers; never escalate beyond 60 s.
@@ -209,7 +209,7 @@ is NOT the command and never arms a close (strict match).
   daemon (main + coach Telegram listeners, auto-respond stand-in; container
   and host) via `system:stop`, so nothing can trigger after the
   loop ends. The payload's `background_stopped` reports the teardown result;
-  if it is `false`, run `php .tether/tether system:stop` yourself before ending
+  if it is `false`, run `php tether/tether system:stop` yourself before ending
   the loop. The final notify still works — `notify:send` talks to the
   Telegram HTTP API directly and needs no daemon.
 - On `close_now`: write a final state (`status: done`, cleared fields), send
@@ -234,7 +234,7 @@ The coach (separate window) queues real coding tasks prefixed `[from coach]`.
 For these: implement AND prove it runs (examples + edge cases; fix the coach's
 approach if your run disproves it), post the full working code + test output to
 the chat via `tether notify:send`, relay a short confirmation via
-`php .tether/tether system:relay --to=coach --text="..."`, and commit per the rule above.
+`php tether/tether system:relay --to=coach --text="..."`, and commit per the rule above.
 The coach never edits the repo; you are the only window that changes code.
 
 ## @tasks / @pending / @completed: instant task reports (listener-answered)
@@ -269,7 +269,7 @@ Typical tools: `browser_navigate`, `browser_snapshot`,
 
 ## How to write the channel
 
-- Pipe agent fields over stdin: `printf '%s' '<json>' | php .tether/tether state:write`.
+- Pipe agent fields over stdin: `printf '%s' '<json>' | php tether/tether state:write`.
   It merges ONLY the agent-owned keys under lock and preserves everything else,
   so a message the listener appends mid-update is never lost. No temp files;
   `--from=<file>` exists but stdin is the default.

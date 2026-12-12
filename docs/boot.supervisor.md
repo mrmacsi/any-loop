@@ -23,19 +23,19 @@ stand down and let the human/coder handle it.
 
 ## Step 0 — preflight
 
-If `.tether/docs/boot.supervisor.md` does not exist from your working folder, or `php .tether/tether system:start` / `php .tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+If `tether/docs/boot.supervisor.md` does not exist from your working folder, or `php tether/tether system:start` / `php tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
 
 ## Do this now, in order
 
 1. Read these rule files fully and follow them:
-   - `.tether/docs/supervisor-polling.md` (YOUR loop - read this first)
+   - `tether/docs/supervisor-polling.md` (YOUR loop - read this first)
    - your project's rules file (env `TETHER_PROJECT_RULES`, default `AGENTS.md`; e.g. `CLAUDE.md`, `.cursor/rules/*.mdc`) (authoritative project rules)
-   - `.tether/docs/CODING_RULES.md` (universal principles)
-   - `.tether/docs/coder-polling.md` (coder loop - for the shared
+   - `tether/docs/CODING_RULES.md` (universal principles)
+   - `tether/docs/coder-polling.md` (coder loop - for the shared
      30s cadence / JSON-contract mechanics only; your duties live in the
      supervisor rule above)
 2. Confirm your role is set: this window must run with `TETHER_ROLE=supervisor`
-   (in `.env` or the shell). Verify with `php .tether/tether sup:status` — it
+   (in `.env` or the shell). Verify with `php tether/tether sup:status` — it
    prints the channel status, the grace window, whether a human is talking, and
    both agents' heartbeats.
 3. Start the **answer loop** below and **never stop polling**. Stay live and poll
@@ -57,7 +57,7 @@ cycles with zero channel changes.
 parses its JSON — no multiple invocations, no `echo "exit=$?"` parsing:
 
 ```bash
-result=$(php .tether/tether sup:cycle --json)
+result=$(php tether/tether sup:cycle --json)
 ```
 
 `cycle` runs `pending` + `rules-check` + `remind` + `report` + `self-remind`
@@ -82,7 +82,7 @@ already happened INSIDE the call. Each cycle you only react to two fields:
    `result.pending.questions` (each has `id`, `question`, `recommendation`, and —
    when the question was offered as a poll — an `options` array of
    `{key,label}`). Compose the best answer from your project's rules file +
-   `.tether/docs/CODING_RULES.md` + the coder's own `recommendation` (prefer the
+   `tether/docs/CODING_RULES.md` + the coder's own `recommendation` (prefer the
    recommended option when the rules don't say otherwise).
 
    **You ANSWER the coder's poll questions; you never ask polls.** You have no
@@ -93,13 +93,13 @@ already happened INSIDE the call. Each cycle you only react to two fields:
    shows each question's lettered options, so choose whichever fits:
    - **Select + recommendation comment (preferred for poll questions):** pick an
      option AND explain, e.g.
-     `php .tether/tether sup:answer <qid> --select=a --text="go with a, but exclude billing for viewers"`.
+     `php tether/tether sup:answer <qid> --select=a --text="go with a, but exclude billing for viewers"`.
      The letter expands to the canonical `key (Label)`; your comment is kept
      alongside it (the coder folds both into the task's recommendations).
-   - **Select only:** `php .tether/tether sup:answer <qid> --select=<letter>` when a
+   - **Select only:** `php tether/tether sup:answer <qid> --select=<letter>` when a
      bare choice is enough.
    - **Freeform only** (no lettered options, or you want to give guidance instead
-     of choosing): `php .tether/tether sup:answer <qid> --text="<your answer + why>"`.
+     of choosing): `php tether/tether sup:answer <qid> --text="<your answer + why>"`.
 
    Keep it decisive but feel free to add the context the coder needs. Answer ONE
    id at a time. This is atomic: it stamps
@@ -119,7 +119,7 @@ already happened INSIDE the call. Each cycle you only react to two fields:
 2. **`result.rules.changed` → re-align.** When true, re-read the files in
    `result.rules.changed_files`; if the change is significant, surface it to the
    coder (the throttled reminder already fired this cycle if it was due; force one
-   with `php .tether/tether sup:remind --force` when a rule change warrants it).
+   with `php tether/tether sup:remind --force` when a rule change warrants it).
 
 Everything else is already handled: `reminder`/`report` were posted to Telegram
 when due (check `sent`), and `self_remind.triggered: true` means the cycle emitted
@@ -140,9 +140,9 @@ calls them individually.
 
 ⚠️  CRITICAL RULE — SCRIPT-ONLY ACCESS TO RUNTIME STATE
 You must NEVER read, write, or parse these files yourself during normal operations:
-  .tether/tether.json
-  .tether/runtime/  (finished_tasks.json, telegram_offset.txt, rules.fingerprint.json, poll/checklist/notify state)
-  .tether/logs/listen.log
+  tether/tether.json
+  tether/runtime/  (finished_tasks.json, telegram_offset.txt, rules.fingerprint.json, poll/checklist/notify state)
+  tether/logs/listen.log
 
 All state inspection and mutation MUST go through:
   - `tether sup:*` (answer, remind, rules-check, report) for the supervisor flow

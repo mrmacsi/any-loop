@@ -10,7 +10,7 @@
  * Keys per agent:
  *   token_env / chat_env  env var names holding the bot token + chat id
  *   fallback_env          older env names still honoured (back-compat)
- *   channel               channel JSON file (relative to .tether/)
+ *   channel               channel JSON file (relative to the tether folder)
  *   offset                getUpdates offset file, null when the agent has no
  *                         dedicated Telegram listener
  */

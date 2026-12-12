@@ -79,7 +79,7 @@ final class StartCommand extends Command
         $output->line('== Unread messages ==');
         $kernel->run(['inbox:read', '--peek']);
         $output->line('');
-        $output->line('Ready. Begin the poll loop per .tether/docs/coder-polling.md (never stop polling).');
+        $output->line('Ready. Begin the poll loop per '.tether_path('docs/coder-polling.md').' (never stop polling).');
 
         return $ok ? 0 : 1;
     }
@@ -128,8 +128,8 @@ final class StartCommand extends Command
             }
             $this->seedChannel($channel ?? $toolDir.'/coach_channel.json', $output);
             $env = [
-                'TETHER_CHANNEL_FILE' => $channel ?? '.tether/coach_channel.json',
-                'TETHER_OFFSET_FILE' => $offset ?? '.tether/runtime/telegram_offset_coach.txt',
+                'TETHER_CHANNEL_FILE' => $channel ?? tether_path('coach_channel.json'),
+                'TETHER_OFFSET_FILE' => $offset ?? tether_path('runtime/telegram_offset_coach.txt'),
             ];
 
             return $this->report($daemons->spawnInContainer(['system:listen', '--role=coach'], $env), 'Coach listener: started in the container.', $output);

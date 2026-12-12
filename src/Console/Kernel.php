@@ -42,7 +42,7 @@ final class Kernel
         }
 
         if (! isset($this->map[$name])) {
-            $output->error("Unknown command: {$name}. Run `php .tether/tether list`.");
+            $output->error('Unknown command: '.$name.'. Run `'.tether_cli().' list`.');
 
             return ExitCode::ERROR;
         }
@@ -52,7 +52,7 @@ final class Kernel
 
         if ($input->hasFlag('help')) {
             $output->line($command->name().' - '.$command->description());
-            $output->line('Usage: '.$command->usage());
+            $output->line('Usage: '.self::localize($command->usage()));
 
             return ExitCode::OK;
         }
@@ -69,6 +69,15 @@ final class Kernel
         }
     }
 
+    /**
+     * Usage strings are written for the default `php .tether/tether`; show the
+     * command for wherever this install actually lives (e.g. `php tether/tether`).
+     */
+    private static function localize(string $usage): string
+    {
+        return str_replace('php .tether/tether', tether_cli(), $usage);
+    }
+
     private function make(string $name): Command
     {
         [$class, $arg] = $this->map[$name] + [1 => null];
@@ -78,7 +87,7 @@ final class Kernel
 
     private function printList(Output $output): void
     {
-        $output->line('Tether CLI - php .tether/tether <command> [args] (--help per command)');
+        $output->line('Tether CLI - '.tether_cli().' <command> [args] (--help per command)');
         $output->line('');
 
         $grouped = [];

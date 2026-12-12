@@ -183,7 +183,7 @@ final class CommsCommand extends Command
             $opts = $this->formatQuestionOptions($q);
             if ($opts !== '') {
                 $output->line($opts);
-                $output->line("      -> answer: php .tether/tether sup:answer {$q['id']} --select=<letter> [--text=\"feedback\"]");
+                $output->line('      -> answer: '.tether_cli()." sup:answer {$q['id']} --select=<letter> [--text=\"feedback\"]");
             }
         }
 
@@ -312,7 +312,7 @@ final class CommsCommand extends Command
     private function defaultRemindText(): string
     {
         return tether_critical_rules_banner()."\n\n"
-            .'Read .tether/docs/boot.coder.md and do exactly what it says. '
+            .'Read '.tether_path('docs/boot.coder.md').' and do exactly what it says. '
             .'Cursor may have summarized the conversation - re-read boot.coder.md and the rules it '
             .'points to (the project rules file, CODING_RULES.md) so you do not lose the main rules, then '
             .'confirm your current work still matches them.';
@@ -543,8 +543,8 @@ final class CommsCommand extends Command
     {
         return "SUPERVISOR SELF-ANCHOR (every ~30m) — re-read your OWN rules now so context\n".
             "summarization cannot make you drift from your duties:\n".
-            "  - .tether/docs/boot.supervisor.md      (your role + answer loop)\n".
-            "  - .tether/docs/supervisor-polling.md   (your cycle mechanics)\n".
+            '  - '.tether_path('docs/boot.supervisor.md')."      (your role + answer loop)\n".
+            '  - '.tether_path('docs/supervisor-polling.md')."   (your cycle mechanics)\n".
             "Your four duties: (1) answer the coder's grace-elapsed questions — ALL of\n".
             "them now, including deploy/prod/destructive and plan reviews, (2) act as a\n".
             "coding-rules sanity check, (3) remind the coder to re-read its rules, (4) post a\n".

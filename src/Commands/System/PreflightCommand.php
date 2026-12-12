@@ -10,7 +10,7 @@ use Tether\Console\Output;
  * Pre-start sanity check, run FIRST by system:start.
  *
  * Verifies the session can reach Telegram at all before any listener is
- * started: layout (installed vs standalone), `<root>/.tether/tether`, the
+ * started: layout (installed vs standalone), the CLI entry under the root, the
  * Telegram env vars (never printed, only set/missing) and writable runtime and
  * logs folders. Read-only and offline.
  *
@@ -41,14 +41,14 @@ final class PreflightCommand extends Command
 
         $problems = [];
 
-        $entry = $root.'/.tether/tether';
+        $entry = $tool.'/tether';
         $entryOk = is_file($entry);
         if (! $entryOk) {
             $problems[] = [
                 'problem' => "{$entry} not found",
                 'fix' => $mode === 'standalone'
-                    ? 'install tether into your project instead: from the project root run `git clone https://github.com/mrmacsi/any-loop .tether` (see README "Install")'
-                    : 'open the agent session in the project root that contains .tether/',
+                    ? 'install tether into your project instead: from the project root run `git clone https://github.com/mrmacsi/any-loop tether` (see README "Install")'
+                    : 'open the agent session in the project root that contains '.tether_rel_dir().'/',
             ];
         }
 
@@ -101,7 +101,7 @@ final class PreflightCommand extends Command
         $output->line("mode={$mode}");
         $output->line("root={$root}");
         $output->line("tool_dir={$tool}");
-        $output->line('.tether/tether: '.($entryOk ? 'found' : 'missing'));
+        $output->line('cli: '.tether_cli().' ('.($entryOk ? 'found' : 'missing').')');
         $output->line('TELEGRAM_BOT_TOKEN: '.($token ? 'set' : 'missing'));
         $output->line('TELEGRAM_CHAT_ID: '.($chat ? 'set' : 'missing'));
         $output->line('runtime dir: '.($dirs['runtime'] ? 'writable' : 'NOT writable'));

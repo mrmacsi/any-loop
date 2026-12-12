@@ -12,7 +12,7 @@ if ($csrf === '') {
 $store = new FileStore(tether_dir());
 
 // Username/password lives in runtime/admin-credentials.json (set with
-// `php .tether/tether admin:set-password <user>`). Without it, only loopback works and no login is asked.
+// `php tether/tether admin:set-password <user>`). Without it, only loopback works and no login is asked.
 $credsFile = tether_admin_credentials_file();
 $creds = is_file($credsFile) ? json_decode((string) file_get_contents($credsFile), true) : null;
 $authOn = is_array($creds) && isset($creds['user'], $creds['hash']);
@@ -38,7 +38,7 @@ if (! $loopback && ! $lan) {
     respond(403, ['error' => 'Bad host']);
 }
 if ($lan && ! $authOn) {
-    respond(403, ['error' => 'LAN access needs a login: run php .tether/tether admin:set-password <user>']);
+    respond(403, ['error' => 'LAN access needs a login: run '.tether_cli().' admin:set-password <user>']);
 }
 
 $api = $_GET['api'] ?? null;

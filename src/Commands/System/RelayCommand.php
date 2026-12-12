@@ -25,8 +25,8 @@ use Tether\Console\Output;
  * the group chat.
  *
  * Channel resolution (override-able via env):
- *   coach -> TETHER_COACH_CHANNEL  (default .tether/coach_channel.json)
- *   coder -> TETHER_CODER_CHANNEL  (default .tether/tether.json)
+ *   coach -> TETHER_COACH_CHANNEL  (default <tool folder>/coach_channel.json)
+ *   coder -> TETHER_CODER_CHANNEL  (default <tool folder>/tether.json)
  */
 final class RelayCommand extends Command
 {
@@ -89,8 +89,8 @@ final class RelayCommand extends Command
         }
 
         $target = $to === 'coach'
-            ? (tether_env('TETHER_COACH_CHANNEL') ?? '.tether/coach_channel.json')
-            : (tether_env('TETHER_CODER_CHANNEL') ?? '.tether/tether.json');
+            ? (tether_env('TETHER_COACH_CHANNEL') ?? tether_path('coach_channel.json'))
+            : (tether_env('TETHER_CODER_CHANNEL') ?? tether_path('tether.json'));
 
         // Point the locked updater at the TARGET channel. Setting $_ENV is
         // what counts: tether_env() reads $_ENV first, and Dotenv safeLoad()
