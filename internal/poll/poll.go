@@ -75,11 +75,10 @@ func (s Service) Run(maxCycles int, heartbeat bool) Result {
 			cycle--
 			continue
 		}
-		unread := channel.Unread(doc)
-		pending := pendingTasks(doc)
-		if len(unread) > 0 || (len(pending) > 0 && doc.String("status") == "idle") {
-			return s.result(base(unread, pending, cycle, false), 0)
+		if actionable(doc) {
+			return s.result(base(channel.Unread(doc), pendingTasks(doc), cycle, false), 0)
 		}
+		pending := pendingTasks(doc)
 		if r, ok := s.closeIfReady(cycle); ok {
 			return r
 		}
@@ -91,7 +90,15 @@ func (s Service) Run(maxCycles int, heartbeat bool) Result {
 			p := base(nil, pending, cycle, false).Set("self_remind", true).Set("self_remind_anchor", s.Anchor())
 			return s.result(p, 0)
 		}
-		s.waitWithWake(s.waitFor(cycle), s.fingerprint())
+		// Take the baseline first, then look again: a message that landed
+		// after the check above (and before the baseline) would otherwise
+		// sleep through a whole wait.
+		baseline := s.fingerprint()
+		if doc, err := s.Store.Read(); err == nil && actionable(doc) {
+			cycle--
+			continue
+		}
+		s.waitWithWake(s.waitFor(cycle), baseline)
 	}
 
 	s.MarkSelfReminded()
@@ -101,6 +108,11 @@ func (s Service) Run(maxCycles int, heartbeat bool) Result {
 	}
 	p := base(nil, pending, maxCycles, true).Set("self_remind", true).Set("self_remind_anchor", s.Anchor())
 	return s.result(p, 3)
+}
+
+// actionable reports unread messages, or pending tasks while idle.
+func actionable(doc *jsonx.Object) bool {
+	return len(channel.Unread(doc)) > 0 || (len(pendingTasks(doc)) > 0 && doc.String("status") == "idle")
 }
 
 // Once runs a single cycle and returns at once.
