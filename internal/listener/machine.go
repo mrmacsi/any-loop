@@ -39,7 +39,7 @@ var (
 // Route decides who a message is for. text is the message text or caption,
 // replied the text of the message it replies to ("" if none).
 func Route(text, replied, machine string) (rest, route string) {
-	t := strings.TrimSpace(text)
+	t := strings.TrimSpace(strings.Replace(text, "＠", "@", 1)) // full-width @ from some keyboards
 	if m := leadingTag.FindStringSubmatch(t); m != nil {
 		tag := strings.ToLower(m[1])
 		switch {
@@ -62,6 +62,7 @@ func Route(text, replied, machine string) (rest, route string) {
 
 // stripTag removes a leading @machine from text built for the channel.
 func stripTag(text, machine string) string {
+	text = strings.Replace(text, "＠", "@", 1)
 	if m := leadingTag.FindStringSubmatch(text); m != nil && strings.ToLower(m[1]) == machine {
 		return strings.TrimSpace(text[len(m[0]):])
 	}
@@ -126,4 +127,27 @@ func (l Listener) Hold() time.Duration {
 		return l.HoldFor
 	}
 	return DefaultHold
+}
+
+// repliedText is the text a reply points at: the message text or caption,
+// or a poll's question (polls carry the machine tag there).
+func repliedText(reply map[string]any) string {
+	if t, ok := textOf(reply); ok && t != "" {
+		return t
+	}
+	if poll, ok := reply["poll"].(map[string]any); ok {
+		q, _ := poll["question"].(string)
+		return q
+	}
+	return ""
+}
+
+// snippet is the start of text for the log, so ignored messages can be
+// checked later without storing them.
+func snippet(text string) string {
+	r := []rune(strings.TrimSpace(text))
+	if len(r) > 40 {
+		return string(r[:40]) + "..."
+	}
+	return string(r)
 }

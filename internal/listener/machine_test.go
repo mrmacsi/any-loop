@@ -32,6 +32,7 @@ func TestRoute(t *testing.T) {
 		{"@supervisor what now?", "", RouteAll, ""},
 		{"@macbook hi", "", RouteOther, ""}, // a different machine name, not a prefix match
 		{"email me@mac.com", "", RouteUntagged, ""},
+		{"＠mac full-width at sign", "", RouteMine, "full-width at sign"},
 	}
 	for _, c := range cases {
 		rest, got := Route(c.text, c.replied, "mac")
@@ -193,5 +194,12 @@ func TestNoMachineTakesEverything(t *testing.T) {
 	l.PollOnce(context.Background())
 	if got := unreadTexts(t, store); len(got) != 2 {
 		t.Errorf("without TETHER_MACHINE every message is taken, got %q", got)
+	}
+}
+
+func TestReplyToPollRoutes(t *testing.T) {
+	reply := map[string]any{"message_id": 5, "poll": map[string]any{"question": "[mac] Which option?"}}
+	if _, route := Route("b", repliedText(reply), "mac"); route != RouteMine {
+		t.Errorf("reply to a [mac] poll routed %s", route)
 	}
 }

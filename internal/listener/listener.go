@@ -119,15 +119,16 @@ func (l Listener) PollOnce(ctx context.Context) int {
 			raw, _ := textOf(message)
 			replied := ""
 			if reply != nil {
-				replied, _ = textOf(reply)
+				replied = repliedText(reply)
 			}
 			_, route = Route(raw, replied, l.Machine)
 			if route == RouteOther {
+				l.Log(fmt.Sprintf("Skipped message for another machine (update %d): %q", updateID, snippet(raw)))
 				continue
 			}
 			if route == RouteUntagged {
 				// Silently: the chat must not tell anyone how to address it.
-				l.Log(fmt.Sprintf("Ignored untagged message (update %d).", updateID))
+				l.Log(fmt.Sprintf("Ignored untagged message (update %d): %q", updateID, snippet(raw)))
 				continue
 			}
 		}
