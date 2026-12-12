@@ -1,11 +1,11 @@
 // Package contract holds the behaviour contract for the tether CLI: scripted
 // scenarios whose normalized output (stdout, exit code and the resulting state
 // files) must stay identical across implementations. The goldens were recorded
-// from the PHP CLI; the Go port must reproduce them.
+// from the original PHP CLI, so the Go binary is held to its exact behaviour.
 //
-//	go test ./contract                      # check the default implementation
-//	TETHER_CONTRACT_IMPL="php /abs/tether" go test ./contract
-//	go test ./contract -update              # re-record goldens from the implementation
+//	go test ./contract                      # check the binary built from this repo
+//	TETHER_CONTRACT_IMPL=/abs/tether go test ./contract
+//	go test ./contract -update              # re-record goldens (review the diff!)
 package contract
 
 import (
@@ -20,6 +20,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -240,6 +241,9 @@ func longCaption() string {
 }
 
 func TestContract(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the goldens use POSIX paths and a sh stop stub; run on macOS or Linux")
+	}
 	impl := implementation(t)
 	for _, sc := range scenarios() {
 		t.Run(sc.name, func(t *testing.T) {
@@ -262,18 +266,38 @@ func TestContract(t *testing.T) {
 	}
 }
 
-// implementation returns the command prefix to run, e.g. ["php", "/repo/tether"].
+// implementation returns the command to run: TETHER_CONTRACT_IMPL, else the
+// tether binary built from this repo (once per test run).
 func implementation(t *testing.T) []string {
 	if v := strings.TrimSpace(os.Getenv("TETHER_CONTRACT_IMPL")); v != "" {
 		return strings.Fields(v)
 	}
-	_, file, _, _ := runtime.Caller(0)
-	entry := filepath.Join(filepath.Dir(file), "..", "tether")
-	if _, err := exec.LookPath("php"); err != nil {
-		t.Skip("php not found and TETHER_CONTRACT_IMPL not set")
+	buildOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "tether-contract-")
+		if err != nil {
+			buildErr = err
+			return
+		}
+		builtBinary = filepath.Join(dir, "tether")
+		if runtime.GOOS == "windows" {
+			builtBinary += ".exe"
+		}
+		out, err := exec.Command("go", "build", "-o", builtBinary, "../cmd/tether").CombinedOutput()
+		if err != nil {
+			buildErr = fmt.Errorf("go build: %v\n%s", err, out)
+		}
+	})
+	if buildErr != nil {
+		t.Fatal(buildErr)
 	}
-	return []string{"php", entry}
+	return []string{builtBinary}
 }
+
+var (
+	buildOnce   sync.Once
+	builtBinary string
+	buildErr    error
+)
 
 func run(t *testing.T, impl []string, sc scenario) string {
 	root := t.TempDir()
@@ -361,12 +385,13 @@ func isolatedEnv(root, state string) []string {
 		"TETHER_DIR=" + state,
 		"TETHER_NO_TELEGRAM=1",
 		"TETHER_STOP_SCRIPT=" + filepath.Join(root, "stop.sh"),
+		// The binary is built into a temp dir; its code folder (docs, inbox
+		// paths) is this repo, as in a real install.
+		"TETHER_CODE_DIR=" + repoRoot(),
 	}
 	for _, kv := range os.Environ() {
 		key := strings.SplitN(kv, "=", 2)[0]
-		// TETHER_NO_GO=1 makes the PHP entry skip the Go binary, so goldens can
-		// be recorded from PHP alone: TETHER_NO_GO=1 go test ./contract -update
-		if key == "PATH" || key == "HOME" || key == "SYSTEMROOT" || key == "TMPDIR" || key == "TEMP" || key == "TMP" || key == "TETHER_NO_GO" {
+		if key == "PATH" || key == "HOME" || key == "SYSTEMROOT" || key == "TMPDIR" || key == "TEMP" || key == "TMP" {
 			env = append(env, kv)
 		}
 	}
@@ -459,8 +484,7 @@ func (n *normalizer) text(s string) string {
 	for _, root := range []string{n.root, evalSymlinks(n.root)} {
 		s = strings.ReplaceAll(s, root, "<ROOT>")
 	}
-	_, file, _, _ := runtime.Caller(0)
-	code := filepath.Dir(filepath.Dir(file))
+	code := repoRoot()
 	for _, dir := range []string{code, evalSymlinks(code)} {
 		s = strings.ReplaceAll(s, dir, "<CODE>")
 	}
@@ -477,6 +501,12 @@ func (n *normalizer) text(s string) string {
 	s = reClock.ReplaceAllString(s, "[<CLOCK>]")
 	s = reStamp.ReplaceAllString(s, "<TS>")
 	return s
+}
+
+// repoRoot is this repository's root folder.
+func repoRoot() string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Dir(filepath.Dir(file))
 }
 
 func evalSymlinks(p string) string {

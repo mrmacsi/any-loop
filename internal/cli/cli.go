@@ -1,6 +1,5 @@
-// Package cli is the Go command layer: argv parsing with the PHP CLI's
-// grammar, a command registry, and the "not ported" hand-off that lets the
-// PHP entry run any command Go does not implement yet.
+// Package cli is the command layer: argv parsing (positionals mixed with
+// --flag and --flag=value) and the command registry.
 package cli
 
 import (
@@ -15,9 +14,6 @@ const (
 	OK      = 0
 	Error   = 1
 	Nothing = 2 // nothing to do: no unread, no change
-	// NotPorted tells the PHP launcher to run the command itself. Returned
-	// before any output or stdin read.
-	NotPorted = 120
 )
 
 // Input is parsed argv after the command name: positionals mixed with
@@ -105,6 +101,8 @@ type Kernel struct {
 	commands map[string]Command
 	// Localize rewrites usage text for the real install path.
 	Localize func(string) string
+	// CLI is how to run tether here, e.g. "tether/tether".
+	CLI string
 }
 
 // NewKernel registers cmds.
@@ -126,16 +124,22 @@ func (k *Kernel) Names() []string {
 	return names
 }
 
-// Run executes argv (without the program name). Anything Go does not
-// implement, including `list` and unknown commands, returns NotPorted so the
-// PHP CLI can answer it.
+// Run executes argv (without the program name). No command, `list`, `help`,
+// `--help` and `-h` print the command list.
 func (k *Kernel) Run(args []string, stdio IO) int {
-	if len(args) == 0 {
-		return NotPorted
+	name := "list"
+	if len(args) > 0 {
+		name = args[0]
 	}
-	cmd, ok := k.commands[args[0]]
+	switch name {
+	case "list", "help", "--help", "-h":
+		k.printList(stdio)
+		return OK
+	}
+	cmd, ok := k.commands[name]
 	if !ok {
-		return NotPorted
+		stdio.Error("Unknown command: " + name + ". Run `" + k.CLI + " list`.")
+		return Error
 	}
 	in := ParseInput(args[1:])
 	if in.Has("help") {
@@ -148,4 +152,26 @@ func (k *Kernel) Run(args []string, stdio IO) int {
 		return OK
 	}
 	return cmd.Run(in, stdio)
+}
+
+func (k *Kernel) printList(stdio IO) {
+	stdio.Line("Tether CLI - " + k.CLI + " <command> [args] (--help per command)")
+	stdio.Line("")
+	groups := map[string][]Command{}
+	for _, name := range k.Names() {
+		group, _, _ := strings.Cut(name, ":")
+		groups[group] = append(groups[group], k.commands[name])
+	}
+	var names []string
+	for g := range groups {
+		names = append(names, g)
+	}
+	sort.Strings(names)
+	for _, g := range names {
+		stdio.Line(strings.ToUpper(g))
+		for _, c := range groups[g] {
+			stdio.Line(fmt.Sprintf("  %-24s %s", c.Name(), c.Description()))
+		}
+		stdio.Line("")
+	}
 }

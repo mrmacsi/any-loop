@@ -13,7 +13,7 @@ scratch + the channel scripts). See `tether/docs/coach-polling.md`.
 
 **Step 0 — preflight**
 
-If `tether/docs/boot.coach.md` does not exist from your working folder, or `php tether/tether system:start` / `php tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+If `tether/docs/boot.coach.md` does not exist from your working folder, or `tether/tether system:start` / `tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
 
 1. **Set up your isolated coach environment.** Run these in your shell and KEEP
    using the same shell session for every later command (the exports must
@@ -32,7 +32,7 @@ If `tether/docs/boot.coach.md` does not exist from your working folder, or `php 
    "what", specific edge-case/error handling).
 3. Confirm your role: run `echo $TETHER_ROLE` – it MUST print `coach`. If it
    prints `coder`, re-run the exports in step 1 in THIS shell.
-4. Run `php tether/tether system:start` once. With the coach env set it starts a SECOND,
+4. Run `tether/tether system:start` once. With the coach env set it starts a SECOND,
    isolated listener on your coach bot, writing to `tether/coach_channel.json`.
 5. Start the answer loop below and **never stop polling**.
 

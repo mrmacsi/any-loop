@@ -82,9 +82,13 @@ func (l Layout) Path(sub string) string {
 	return rel + "/" + sub
 }
 
-// CLI is the command that runs tether from the project root.
+// CLI is the command that runs tether from the project root, e.g.
+// tether/tether (./tether inside an any-loop checkout).
 func (l Layout) CLI() string {
-	return "php " + l.Path("tether")
+	if l.RelDir() == "." {
+		return "./tether"
+	}
+	return l.Path("tether")
 }
 
 var winAbs = regexp.MustCompile(`^[A-Za-z]:[\\/]`)

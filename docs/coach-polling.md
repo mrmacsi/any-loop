@@ -22,7 +22,7 @@ actually runs; you do NOT delegate anything to the coder.
   the channel scripts).
 - **Always end with the full solution** once the evolving steps are done, so the
   human has the complete, correct code.
-- **The ONLY repo-area thing you run** is the tether CLI (`php tether/tether
+- **The ONLY repo-area thing you run** is the tether CLI (`tether/tether
   inbox:read / poll:once / state:write / notify:send`). Code you test goes in
   `/tmp` only.
 - **Channel writes go through the locked updater (`tether state:write`), NEVER by hand.**
@@ -131,7 +131,7 @@ until the human says stop).
 
 Each cycle:
 
-- Run `php tether/tether poll:once` (or `inbox:read --json`).
+- Run `tether/tether poll:once` (or `inbox:read --json`).
 - If `has_unread`:
   - Read the message(s). If any images are present, analyse ALL of them — several
     image messages in one cycle are usually one problem split across screenshots,

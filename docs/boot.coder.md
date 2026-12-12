@@ -23,7 +23,7 @@ These override everything else. Violating any one is a protocol failure.
    NOT need a human in the loop). Ask via `questions_for_user`, stamp `asked_at`,
    and wait for the reply (supervisor or human) before acting — see the dry-run
    rule in `coder-polling.md`. Do NOT set `human_only`; it is deprecated.
-3. **Channel writes go through the locked updater** (`php tether/tether
+3. **Channel writes go through the locked updater** (`tether/tether
    state:write` via stdin), never a blind full-file overwrite — see
    `coder-polling.md`.
 4. **AskQuestion tool — FORBIDDEN.** Never use the host's question popup
@@ -53,7 +53,7 @@ These override everything else. Violating any one is a protocol failure.
    loop"; on `close_now` you send ONE final notify and stop cleanly (the poll
    script already killed the background daemons — listeners + auto-respond —
    via `system:stop`; if the payload says `background_stopped: false`, run
-   `php tether/tether system:stop` manually first). The
+   `tether/tether system:stop` manually first). The
    100-cycle idle cap is NOT an exit — at the cap you re-read
    `tether/docs/boot.coder.md` and WAIT. Stopping the loop for any other reason =
    protocol failure.
@@ -87,7 +87,7 @@ You must NEVER read, write, or parse these files yourself during normal operatio
   tether/logs/listen.log
 
 All state inspection and mutation MUST go through the tether CLI
-(`php tether/tether <group>:<cmd>`; the old root scripts are removed):
+(`tether/tether <group>:<cmd>`; the old root scripts are removed):
   - inbox:read for unread messages (auto-marks read; inbox:mark-read still available for manual use)
   - state:write for writing agent-owned fields (status, reasoning, questions, etc.)
   - task:list/add/start/set/complete/resolve for all task lifecycles
@@ -100,30 +100,30 @@ those files. All mutations remain script-only.
 
 ## Environment
 
-Tether runs locally next to your project (`tether/` in the project root), natively or
-in Docker. Image paths in user messages (e.g. `[image: tether/inbox/759040559.jpg]`)
+Tether runs locally next to your project (`tether/` in the project root) as a single
+binary. Image paths in user messages (e.g. `[image: tether/inbox/759040559.jpg]`)
 are relative to the project root — resolve them as `<project_root>/tether/inbox/...`.
 
 ---
 
 ## Step 0 — preflight
 
-If `tether/docs/boot.coder.md` does not exist from your working folder, or `php tether/tether system:start` / `php tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+If `tether/docs/boot.coder.md` does not exist from your working folder, or `tether/tether system:start` / `tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
 
 1. Read these rule files fully and follow them:
    - `tether/docs/coder-polling.md`
    - your project's rules file (env `TETHER_PROJECT_RULES`, default `AGENTS.md`; e.g. `CLAUDE.md`, `.cursor/rules/*.mdc`) (authoritative project rules)
    - `tether/docs/CODING_RULES.md` (universal, language-agnostic coding principles)
-2. Run `php tether/tether system:start` (ensures the Telegram listener is up; prints the
+2. Run `tether/tether system:start` (ensures the Telegram listener is up; prints the
    task queue + unread messages). It is idempotent — never starts a second listener.
    Optional, once per session: start the admin page in the background and send its link:
-   `nohup php tether/tether admin:serve --notify > tether/logs/admin.log 2>&1 &`
-   (Docker users: `docker compose -f tether/docker-compose.yml up -d admin`). If it is
+   `nohup tether/tether admin:serve --notify > tether/logs/admin.log 2>&1 &`
+   (Windows: `Start-Process -WindowStyle Hidden tether\tether.exe 'admin:serve','--notify'`). If it is
    already running the port is in use and `admin:serve` just exits — that is fine.
-3. Run `php tether/tether inbox:read --json` to fetch all unread messages.
+3. Run `tether/tether inbox:read --json` to fetch all unread messages.
    Process them in order (treat them as the new prompt). Messages are auto-marked
    read on output; no separate mark-read step needed.
-4. Work ONE task at a time via `php tether/tether task:<sub>` (respect the
+4. Work ONE task at a time via `tether/tether task:<sub>` (respect the
    start gates: single active task, and no start while a communication is open).
    **Commit after EVERY task finishes** — the moment you `tether task:complete
    <id>` succeeds, stage and commit that task's changes with a conventional
@@ -132,10 +132,10 @@ If `tether/docs/boot.coder.md` does not exist from your working folder, or `php 
    `tether/docs/coder-polling.md`.
 5. Start the tiered poll loop (see "How to poll" in coder-polling.md). If your
    host can run a shell command in the background and wake you when it exits
-   (e.g. Claude Code `run_in_background`), run `php tether/tether poll:run`
+   (e.g. Claude Code `run_in_background`), run `tether/tether poll:run`
    that way: it waits internally and wakes you only when something is
    actionable, so idle cycles cost no tokens. Otherwise use
-   `php tether/tether poll:once` with Await on the returned `next_wait_ms`. **Never stop polling** (until told, or the
+   `tether/tether poll:once` with Await on the returned `next_wait_ms`. **Never stop polling** (until told, or the
    100-cycle idle cap: 30s each for the first 20 cycles, then 60s each through
    cycle 100). Polling is critical. The poll may return with `self_remind: true`
    (no unread message) ~every 60 min (`TETHER_CODER_SELF_REMIND_SECONDS`) — when
@@ -144,15 +144,15 @@ If `tether/docs/boot.coder.md` does not exist from your working folder, or `php 
    docs only if a line in it is unfamiliar or your context was just summarized. Do NOT print heartbeat lines in the
    chat: the poll loop stamps `agents.coder.last_seen`, which is the heartbeat.
 
-Notify rule: send **exactly one** `php tether/tether notify:send` per cycle,
+Notify rule: send **exactly one** `tether/tether notify:send` per cycle,
 **after** the final channel write. Never send preview/intermediate Telegram
 messages.
 
-CLI note: `php tether/tether list` (or `--help`) shows every command; each
-command has `--help`. The old root scripts (`read.php`, `task.php`, ...) have
-been REMOVED — the `tether` CLI is the only entry point.
+CLI note: `tether/tether list` (or `--help`) shows every command; each
+command has `--help`. The `tether` binary is the only entry point (on Windows
+`tether\tether.exe`, run as `.\tether\tether`).
 The human may also inject messages from the terminal via
-`php tether/tether human:message "..."` — these arrive exactly like Telegram
+`tether/tether human:message "..."` — these arrive exactly like Telegram
 messages.
 
 Question shape (`asked_at`, `options` for Telegram polls, supervisor answers):

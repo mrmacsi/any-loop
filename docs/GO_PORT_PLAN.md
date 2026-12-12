@@ -1,4 +1,10 @@
-# Go port plan (draft for approval)
+# Go port (done)
+
+All phases below are complete: tether is one Go binary, PHP and Docker are
+gone, and the contract tests (recorded from the PHP CLI) pass against the
+binary. Kept as the record of how the port was done.
+
+## Original plan
 
 Goal: replace the PHP CLI with one self-contained `tether` binary per OS, so a
 new user on Windows, macOS or Linux installs nothing else: no PHP, no php.ini,

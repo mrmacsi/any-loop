@@ -62,7 +62,7 @@ func TestRootDetection(t *testing.T) {
 
 func TestRelativePathsFollowFolderName(t *testing.T) {
 	l := Layout{CodeDir: "/p/agent-bridge", StateDir: "/p/agent-bridge", Root: "/p"}
-	if got := l.CLI(); got != "php agent-bridge/tether" {
+	if got := l.CLI(); got != "agent-bridge/tether" {
 		t.Errorf("CLI = %q", got)
 	}
 	if got := l.Path("docs/boot.coder.md"); got != "agent-bridge/docs/boot.coder.md" {
@@ -70,7 +70,7 @@ func TestRelativePathsFollowFolderName(t *testing.T) {
 	}
 
 	standalone := Layout{CodeDir: "/p", StateDir: "/p", Root: "/p"}
-	if got := standalone.CLI(); got != "php tether" {
+	if got := standalone.CLI(); got != "./tether" {
 		t.Errorf("standalone CLI = %q", got)
 	}
 	if got := standalone.Path(""); got != "." {

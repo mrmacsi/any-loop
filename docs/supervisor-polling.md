@@ -43,7 +43,6 @@ You must NEVER read, write, or parse these files yourself during normal operatio
 All state inspection and mutation MUST go through:
   - `tether sup:*` (answer, remind, rules-check, report) for the supervisor flow
   - `tether notify:send --role=supervisor` for sending messages
-  (the old root scripts `comms.php`/`notify.php` are removed)
 
 🛠️ DEBUG EXCEPTION (read-only)
 If a script fails or you need to diagnose a problem, you may READ (but NEVER write)
@@ -77,7 +76,7 @@ hitting that backstop should be treated as abnormal, not a clean finish.
 parses its JSON — no multiple invocations, no `echo "exit=$?"` parsing:
 
 ```bash
-result=$(php tether/tether sup:cycle --json)
+result=$(tether/tether sup:cycle --json)
 ```
 
 `cycle` runs `pending` + `rules-check` + `remind` + `report` + `self-remind`
@@ -110,9 +109,9 @@ already happened INSIDE the call, so you only have to react to two fields:
    data. `pending` and `result.pending.questions[].options` show the lettered
    options:
    - Select + recommendation comment (preferred): `--select=a --text="go with a, but ..."`.
-   - Select only: `php tether/tether sup:answer <qid> --select=<letter>`.
+   - Select only: `tether/tether sup:answer <qid> --select=<letter>`.
    - Freeform only (no options / giving guidance instead): `--text` alone:
-     `php tether/tether sup:answer <qid> --text="<answer + one-line why>"`.
+     `tether/tether sup:answer <qid> --text="<answer + one-line why>"`.
 
    This stamps `answered_by=supervisor`, appends an `author=supervisor` unread
    message the coder consumes like a human reply (folded into the linked task's
@@ -133,7 +132,7 @@ already happened INSIDE the call, so you only have to react to two fields:
 2. **`rules.changed` → re-align.** When `result.rules.changed` is true, re-read the
    files in `result.rules.changed_files`; if the change is significant, surface it
    to the coder (the throttled reminder already fired this cycle if it was due, but
-   you may force one with `php tether/tether sup:remind --force` when a rule change
+   you may force one with `tether/tether sup:remind --force` when a rule change
    warrants it).
 
 Everything else is already done: `reminder`/`report` posted to Telegram when due
@@ -167,5 +166,4 @@ all without ever taking write actions on the codebase.
 - `agents{}`: per-role heartbeat (`last_seen`) + your `last_reminder_at` /
   `last_report_at` throttles.
 
-All of these are written only through `tether sup:*` / the locked helpers in
-`tether/src/lib.php`. Never overwrite the file by hand from the supervisor window.
+All of these are written only through `tether sup:*` (locked writes). Never overwrite the file by hand from the supervisor window.

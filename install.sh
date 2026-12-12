@@ -1,0 +1,67 @@
+#!/bin/sh
+# Install or update tether into a folder of the current project (default
+# ./tether). macOS and Linux. Usage, from your project root:
+#
+#   curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | sh -s -- my-folder
+#
+# Updating keeps your channel, tasks, logs and settings; only the program and
+# docs are replaced.
+set -eu
+
+DIR="${1:-tether}"
+REPO="mrmacsi/any-loop"
+
+case "$(uname -s)" in
+  Darwin) OS=darwin ;;
+  Linux) OS=linux ;;
+  *) echo "Unsupported OS: $(uname -s). On Windows use install.ps1." >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+  x86_64|amd64) ARCH=amd64 ;;
+  arm64|aarch64) ARCH=arm64 ;;
+  *) echo "Unsupported CPU: $(uname -m)" >&2; exit 1 ;;
+esac
+
+URL="${TETHER_INSTALL_URL:-https://github.com/$REPO/releases/latest/download/tether_${OS}_${ARCH}.tar.gz}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo "Downloading $URL"
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSL "$URL" -o "$TMP/tether.tar.gz"
+elif command -v wget >/dev/null 2>&1; then
+  wget -q "$URL" -O "$TMP/tether.tar.gz"
+else
+  echo "Need curl or wget to download." >&2
+  exit 1
+fi
+tar -xzf "$TMP/tether.tar.gz" -C "$TMP"
+
+if [ -x "$DIR/tether" ]; then
+  echo "Updating $DIR (stopping its listener first)"
+  "$DIR/tether" system:stop >/dev/null 2>&1 || true
+  UPDATED=1
+else
+  UPDATED=0
+fi
+mkdir -p "$DIR"
+# Program and docs only: tether.json, runtime/, logs/ and inbox/ stay as they are.
+cp "$TMP/tether/tether" "$DIR/tether.new" && mv "$DIR/tether.new" "$DIR/tether"
+chmod +x "$DIR/tether"
+rm -rf "$DIR/docs"
+cp -R "$TMP/tether/docs" "$DIR/docs"
+for f in README.md .env.example .gitignore; do
+  cp "$TMP/tether/$f" "$DIR/$f"
+done
+
+echo
+"$DIR/tether" version
+if [ "$UPDATED" = 1 ]; then
+  echo "Updated. Start the listener again: $DIR/tether system:start"
+else
+  echo "Installed into ./$DIR. Next:"
+  echo "  1. Create .env here in the project root with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (template: $DIR/.env.example)"
+  echo "  2. $DIR/tether system:start"
+  echo "  3. Tell your agent: Read $DIR/docs/boot.coder.md and do exactly what it says."
+fi

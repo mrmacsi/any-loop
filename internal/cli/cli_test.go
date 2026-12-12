@@ -48,9 +48,12 @@ func TestKernel(t *testing.T) {
 		t.Errorf("help = %d %q", code, out.String())
 	}
 	out.Reset()
-	for _, args := range [][]string{nil, {"list"}, {"task:nope"}} {
-		if code := k.Run(args, stdio); code != NotPorted || out.Len() != 0 {
-			t.Errorf("Run(%v) = %d with output %q, want silent NotPorted", args, code, out.String())
-		}
+	k.CLI = "tether/tether"
+	if code := k.Run(nil, stdio); code != OK || !strings.Contains(out.String(), "ECHO\n  echo:it                  Echo args.") {
+		t.Errorf("list = %d %q", code, out.String())
+	}
+	out.Reset()
+	if code := k.Run([]string{"task:nope"}, stdio); code != Error || out.String() != "Unknown command: task:nope. Run `tether/tether list`.\n" {
+		t.Errorf("unknown = %d %q", code, out.String())
 	}
 }

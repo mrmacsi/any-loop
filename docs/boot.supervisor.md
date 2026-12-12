@@ -23,7 +23,7 @@ stand down and let the human/coder handle it.
 
 ## Step 0 — preflight
 
-If `tether/docs/boot.supervisor.md` does not exist from your working folder, or `php tether/tether system:start` / `php tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
+If `tether/docs/boot.supervisor.md` does not exist from your working folder, or `tether/tether system:start` / `tether/tether system:preflight` exits non-zero, STOP. Telegram is not reachable yet, so report the printed fix to the human in the agent chat (the single allowed exception to the Telegram-only rule) and do not start the poll loop.
 
 ## Do this now, in order
 
@@ -35,7 +35,7 @@ If `tether/docs/boot.supervisor.md` does not exist from your working folder, or 
      30s cadence / JSON-contract mechanics only; your duties live in the
      supervisor rule above)
 2. Confirm your role is set: this window must run with `TETHER_ROLE=supervisor`
-   (in `.env` or the shell). Verify with `php tether/tether sup:status` — it
+   (in `.env` or the shell). Verify with `tether/tether sup:status` — it
    prints the channel status, the grace window, whether a human is talking, and
    both agents' heartbeats.
 3. Start the **answer loop** below and **never stop polling**. Stay live and poll
@@ -57,7 +57,7 @@ cycles with zero channel changes.
 parses its JSON — no multiple invocations, no `echo "exit=$?"` parsing:
 
 ```bash
-result=$(php tether/tether sup:cycle --json)
+result=$(tether/tether sup:cycle --json)
 ```
 
 `cycle` runs `pending` + `rules-check` + `remind` + `report` + `self-remind`
@@ -93,13 +93,13 @@ already happened INSIDE the call. Each cycle you only react to two fields:
    shows each question's lettered options, so choose whichever fits:
    - **Select + recommendation comment (preferred for poll questions):** pick an
      option AND explain, e.g.
-     `php tether/tether sup:answer <qid> --select=a --text="go with a, but exclude billing for viewers"`.
+     `tether/tether sup:answer <qid> --select=a --text="go with a, but exclude billing for viewers"`.
      The letter expands to the canonical `key (Label)`; your comment is kept
      alongside it (the coder folds both into the task's recommendations).
-   - **Select only:** `php tether/tether sup:answer <qid> --select=<letter>` when a
+   - **Select only:** `tether/tether sup:answer <qid> --select=<letter>` when a
      bare choice is enough.
    - **Freeform only** (no lettered options, or you want to give guidance instead
-     of choosing): `php tether/tether sup:answer <qid> --text="<your answer + why>"`.
+     of choosing): `tether/tether sup:answer <qid> --text="<your answer + why>"`.
 
    Keep it decisive but feel free to add the context the coder needs. Answer ONE
    id at a time. This is atomic: it stamps
@@ -119,7 +119,7 @@ already happened INSIDE the call. Each cycle you only react to two fields:
 2. **`result.rules.changed` → re-align.** When true, re-read the files in
    `result.rules.changed_files`; if the change is significant, surface it to the
    coder (the throttled reminder already fired this cycle if it was due; force one
-   with `php tether/tether sup:remind --force` when a rule change warrants it).
+   with `tether/tether sup:remind --force` when a rule change warrants it).
 
 Everything else is already handled: `reminder`/`report` were posted to Telegram
 when due (check `sent`), and `self_remind.triggered: true` means the cycle emitted
@@ -147,7 +147,6 @@ You must NEVER read, write, or parse these files yourself during normal operatio
 All state inspection and mutation MUST go through:
   - `tether sup:*` (answer, remind, rules-check, report) for the supervisor flow
   - `tether notify:send --role=supervisor` for sending messages
-  (the old root scripts `comms.php`/`notify.php` are removed)
 
 🛠️ DEBUG EXCEPTION (read-only)
 If a script fails or you need to diagnose a problem, you may READ (but NEVER write)

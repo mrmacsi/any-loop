@@ -1,0 +1,44 @@
+name: release
+
+# Push a tag like v1.0.0 to build tether for every OS and publish a release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: Build and package
+        run: |
+          set -eu
+          mkdir -p dist
+          for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
+            os="${target%/*}"; arch="${target#*/}"
+            stage="$(mktemp -d)/tether"
+            mkdir -p "$stage"
+            bin=tether; [ "$os" = windows ] && bin=tether.exe
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o "$stage/$bin" ./cmd/tether
+            cp -R docs "$stage/docs"
+            cp README.md .env.example "$stage/"
+            printf '*\n' > "$stage/.gitignore"
+            if [ "$os" = windows ]; then
+              (cd "$(dirname "$stage")" && zip -qr "$GITHUB_WORKSPACE/dist/tether_${os}_${arch}.zip" tether)
+            else
+              tar -czf "dist/tether_${os}_${arch}.tar.gz" -C "$(dirname "$stage")" tether
+            fi
+          done
+          (cd dist && sha256sum * > checksums.txt)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
