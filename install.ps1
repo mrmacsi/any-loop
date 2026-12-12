@@ -4,6 +4,7 @@
 #   irm https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.ps1 | iex
 #
 # Another folder name: $env:TETHER_FOLDER = "my-folder" before running it.
+# Private repository: gh api repos/mrmacsi/any-loop/contents/install.ps1 -H "Accept: application/vnd.github.raw" | iex
 # Updating keeps your channel, tasks, logs and settings; only the program and
 # docs are replaced.
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,17 @@ $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("tether-" + [guid]::NewGuid(
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
     Write-Host "Downloading $url"
-    Invoke-WebRequest -Uri $url -OutFile (Join-Path $tmp 'tether.zip') -UseBasicParsing
+    try {
+        Invoke-WebRequest -Uri $url -OutFile (Join-Path $tmp 'tether.zip') -UseBasicParsing
+    } catch {
+        # Private repository: the GitHub CLI downloads with your login.
+        if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+            throw "Download failed. If the repository is private, install the GitHub CLI and run 'gh auth login' first."
+        }
+        gh release download --repo mrmacsi/any-loop --pattern "tether_windows_$arch.zip" --dir $tmp --clobber
+        if ($LASTEXITCODE -ne 0) { throw 'gh release download failed.' }
+        Move-Item (Join-Path $tmp "tether_windows_$arch.zip") (Join-Path $tmp 'tether.zip')
+    }
     Expand-Archive -Path (Join-Path $tmp 'tether.zip') -DestinationPath $tmp
 
     $exe = Join-Path $dir 'tether.exe'

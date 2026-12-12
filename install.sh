@@ -5,6 +5,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | sh
 #   curl -fsSL https://raw.githubusercontent.com/mrmacsi/any-loop/main/install.sh | sh -s -- my-folder
 #
+# Private repository: gh api repos/mrmacsi/any-loop/contents/install.sh -H "Accept: application/vnd.github.raw" | sh
+# (the download then also goes through the GitHub CLI and your login).
+#
 # Updating keeps your channel, tasks, logs and settings; only the program and
 # docs are replaced.
 set -eu
@@ -27,15 +30,20 @@ URL="${TETHER_INSTALL_URL:-https://github.com/$REPO/releases/latest/download/tet
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+ASSET="tether_${OS}_${ARCH}.tar.gz"
 echo "Downloading $URL"
-if command -v curl >/dev/null 2>&1; then
-  curl -fsSL "$URL" -o "$TMP/tether.tar.gz"
-elif command -v wget >/dev/null 2>&1; then
-  wget -q "$URL" -O "$TMP/tether.tar.gz"
+if command -v curl >/dev/null 2>&1 && curl -fsSL "$URL" -o "$TMP/$ASSET" 2>/dev/null; then
+  :
+elif command -v wget >/dev/null 2>&1 && wget -q "$URL" -O "$TMP/$ASSET" 2>/dev/null; then
+  :
+elif command -v gh >/dev/null 2>&1 && gh release download --repo "$REPO" --pattern "$ASSET" --dir "$TMP" --clobber; then
+  # Private repository: the GitHub CLI downloads with your login.
+  :
 else
-  echo "Need curl or wget to download." >&2
+  echo "Download failed. If the repository is private, install the GitHub CLI and run 'gh auth login' first." >&2
   exit 1
 fi
+mv "$TMP/$ASSET" "$TMP/tether.tar.gz"
 tar -xzf "$TMP/tether.tar.gz" -C "$TMP"
 
 if [ -x "$DIR/tether" ]; then
