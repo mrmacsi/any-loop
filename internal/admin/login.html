@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>any-loop admin login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="grid min-h-screen place-items-center bg-slate-100 text-slate-800">
+<form id="login" class="w-80 space-y-3 rounded bg-white p-6 shadow">
+  <h1 class="text-lg font-semibold">any-loop admin</h1>
+  <input name="user" autocomplete="username" placeholder="username" required class="w-full rounded border px-2 py-1">
+  <input name="pass" type="password" autocomplete="current-password" placeholder="password" required class="w-full rounded border px-2 py-1">
+  <button class="w-full rounded bg-slate-800 px-3 py-1 text-white">Sign in</button>
+  <p id="err" class="text-sm text-red-600"></p>
+</form>
+<script>
+document.getElementById('login').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const r = await fetch('?api=login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user: f.user.value, pass: f.pass.value})});
+  if (r.ok) location.reload(); else document.getElementById('err').textContent = (await r.json()).error;
+};
+</script>
+</body>
+</html>

@@ -37,6 +37,8 @@ func All(a *app.App) []cli.Command {
 		SystemRelay{a},
 		SystemPurge{a},
 		SystemAutoRespond{a},
+		AdminServe{a},
+		AdminSetPassword{a},
 	}
 	cmds = append(cmds, TaskCommands(a)...)
 	return append(cmds, SupCommands(a)...)
