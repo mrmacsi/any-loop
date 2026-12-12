@@ -31,25 +31,34 @@ const (
 )
 
 var (
-	leadingTag = regexp.MustCompile(`^@([A-Za-z0-9_-]+)\b[\s:,]*`)
-	replyTag   = regexp.MustCompile(`^\[([A-Za-z0-9_-]+)\] `)
-	allTags    = map[string]bool{"tasks": true, "pending": true, "completed": true, "close": true, "supervisor": true}
+	anyTag   = regexp.MustCompile(`(?:^|\s)@([A-Za-z0-9_-]+)\b[:,]?`)
+	replyTag = regexp.MustCompile(`^\[([A-Za-z0-9_-]+)\] `)
+	allTags  = map[string]bool{"tasks": true, "pending": true, "completed": true, "close": true, "supervisor": true}
 )
 
 // Route decides who a message is for. text is the message text or caption,
-// replied the text of the message it replies to ("" if none).
+// replied the text of the message it replies to ("" if none). The machine
+// tag can be anywhere in the text ("run the tests @mac"); a word like
+// me@mac.com is not a tag.
 func Route(text, replied, machine string) (rest, route string) {
-	t := strings.TrimSpace(strings.Replace(text, "＠", "@", 1)) // full-width @ from some keyboards
-	if m := leadingTag.FindStringSubmatch(t); m != nil {
-		tag := strings.ToLower(m[1])
+	t := strings.ReplaceAll(text, "＠", "@") // full-width @ from some keyboards
+	other, all := false, false
+	for _, m := range anyTag.FindAllStringSubmatchIndex(t, -1) {
+		tag := strings.ToLower(t[m[2]:m[3]])
 		switch {
 		case tag == machine:
-			return strings.TrimSpace(t[len(m[0]):]), RouteMine
+			return stripTag(t, machine), RouteMine
 		case allTags[tag]:
-			return text, RouteAll
+			all = true
 		default:
-			return text, RouteOther
+			other = true
 		}
+	}
+	if other {
+		return text, RouteOther
+	}
+	if all {
+		return text, RouteAll
 	}
 	if m := replyTag.FindStringSubmatch(strings.TrimSpace(replied)); m != nil {
 		if strings.ToLower(m[1]) == machine {
@@ -60,13 +69,19 @@ func Route(text, replied, machine string) (rest, route string) {
 	return text, RouteUntagged
 }
 
-// stripTag removes a leading @machine from text built for the channel.
+// stripTag removes this machine's tag (wherever it is) from text built for
+// the channel, tidying the spaces and a trailing ":" or "," it leaves.
 func stripTag(text, machine string) string {
-	text = strings.Replace(text, "＠", "@", 1)
-	if m := leadingTag.FindStringSubmatch(text); m != nil && strings.ToLower(m[1]) == machine {
-		return strings.TrimSpace(text[len(m[0]):])
-	}
-	return text
+	text = strings.ReplaceAll(text, "＠", "@")
+	out := anyTag.ReplaceAllStringFunc(text, func(m string) string {
+		sub := anyTag.FindStringSubmatch(m)
+		if strings.ToLower(sub[1]) == machine {
+			return sub[0][:len(sub[0])-len(strings.TrimLeft(sub[0], " \t\n"))] // keep the space before it
+		}
+		return m
+	})
+	out = strings.Join(strings.Fields(out), " ")
+	return strings.TrimLeft(out, ":, ")
 }
 
 // seenFile records when each unconfirmed update was first seen.

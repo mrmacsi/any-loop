@@ -222,11 +222,11 @@ TETHER_MACHINE=mac        # on the Mac
 TETHER_MACHINE=win        # on the Windows PC
 ```
 
-Then start each message with the computer it is for:
+Then put the computer's tag anywhere in the message:
 
 ```
 @mac run the tests
-@win open the report
+open the report @win
 ```
 
 - A message for another machine, or with **no tag**, is ignored without a
@@ -401,7 +401,7 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |
 | `TETHER_AWAKE_INTERVAL` | Time between mouse moves, e.g. `30s`, `2m` (default `1m`) |
 | `TETHER_AWAKE_CLICK` | `1` = also click, only on empty desktop (default off) |
-| `TETHER_MACHINE` | This computer's name (e.g. `mac`, `win`) to share one bot: only messages starting with `@name` are taken. Unset = take every message |
+| `TETHER_MACHINE` | This computer's name (e.g. `mac`, `win`) to share one bot: only messages with `@name` in them are taken. Unset = take every message |
 | `TETHER_MACHINE_HOLD` | Machine mode: how long a message stays readable for the other machines (default `5m`) |
 
 Settings already in the environment win over `.env`.

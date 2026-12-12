@@ -33,6 +33,11 @@ func TestRoute(t *testing.T) {
 		{"@macbook hi", "", RouteOther, ""}, // a different machine name, not a prefix match
 		{"email me@mac.com", "", RouteUntagged, ""},
 		{"＠mac full-width at sign", "", RouteMine, "full-width at sign"},
+		{"run the tests @mac please", "", RouteMine, "run the tests please"},
+		{"run the tests @Mac", "", RouteMine, "run the tests"},
+		{"@win and @mac both do it", "", RouteMine, "@win and both do it"},
+		{"run it on @win", "", RouteOther, ""},
+		{"what are the @tasks", "", RouteAll, ""},
 	}
 	for _, c := range cases {
 		rest, got := Route(c.text, c.replied, "mac")
