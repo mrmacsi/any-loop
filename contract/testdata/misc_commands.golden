@@ -1,0 +1,740 @@
+$ tether human:message first
+exit=0
+--- stdout
+Message queued as {CLI1} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "first"
+    }
+  ]
+}
+
+$ tether human:message second
+exit=0
+--- stdout
+Message queued as {CLI2} (author human, unread). The agent will pick it up on its next poll cycle.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "first"
+    },
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "second"
+    }
+  ]
+}
+
+$ tether inbox:mark-read {CLI1}
+exit=0
+--- stdout
+Marked read: {CLI1}.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "second"
+    }
+  ]
+}
+
+$ tether inbox:mark-read
+exit=1
+--- stderr
+Provide message ids (comma/space separated) or "all".
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "human",
+      "id": "{CLI2}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "second"
+    }
+  ]
+}
+
+$ tether inbox:mark-read ALL
+exit=0
+--- stdout
+Marked read: all unread.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [],
+  "user_communications": []
+}
+
+$ tether task:add Keep me --no-notify
+exit=0
+--- stdout
+Added {T1} (pending): Keep me
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Keep me"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "idle",
+  "tasks": [
+    {
+      "description": "Keep me",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether state:write
+exit=0
+--- stdout
+Applied agent fields: status, agents. user_communications/tasks/agents preserved.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "x": 1
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Keep me",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether state:reset --dry-run --keep-tasks
+exit=0
+--- stdout
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Keep me",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "x": 1
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Keep me",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether state:reset --keep-tasks --keep-agents
+exit=0
+--- stdout
+tether.json reset to a clean slate.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": {
+      "x": 1
+    },
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [
+    {
+      "description": "Keep me",
+      "ended_at": null,
+      "id": "{T1}",
+      "recommendations": [],
+      "started_at": null,
+      "status": "pending"
+    }
+  ],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether state:reset
+exit=0
+--- stdout
+tether.json reset to a clean slate.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:relay --to=nobody --text=x
+exit=1
+--- stderr
+Usage: <CLI> system:relay --to=coach|coder --text="..." [--image=PATH] [--notify] [--json]
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:relay --to=coach --text=  
+exit=1
+--- stderr
+A non-empty --text is required.
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:relay --to=coder --text=hi --json
+exit=1
+--- stdout
+{
+  "error": "Refusing to relay to your own role (coder); relay is for the OTHER window.",
+  "ok": false
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:relay --to=coach --text=hi
+exit=1
+--- stderr
+Target channel does not exist: <ROOT>/coach.json (is the coach window set up?)
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": []
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:relay --to=coder --text=from the coach --json
+exit=0
+--- stdout
+{
+  "author": "coach",
+  "channel": "<ROOT>/state/tether.json",
+  "id": "{RELAY1}",
+  "ok": true,
+  "to": "coder"
+}
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "coach",
+      "id": "{RELAY1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "from the coach"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:relay --to=coder --text=pic --image={ROOT}/nope.png
+exit=1
+--- stderr
+Image not found: <ROOT>/nope.png
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "coach",
+      "id": "{RELAY1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "from the coach"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:purge --lookback=3 --max-misses=2
+exit=0
+--- stdout
+Probe message_id=102; scanning down to 100.
+Stopping: 2 consecutive non-deletable ids (past the 48h window).
+Deleted 0 message(s).
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_notification="true" text="purging..."
+-> deleteMessage [coder-token] chat_id="42" message_id="102"
+-> deleteMessage [coder-token] chat_id="42" message_id="101"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "coach",
+      "id": "{RELAY1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "from the coach"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+
+$ tether system:purge --lookback=2 --quiet
+exit=0
+--- telegram
+-> sendMessage [coder-token] chat_id="42" disable_notification="true" text="purging..."
+-> deleteMessage [coder-token] chat_id="42" message_id="105"
+-> deleteMessage [coder-token] chat_id="42" message_id="104"
+--- tether.json
+{
+  "agent_reasoning": [],
+  "agents": {
+    "coder": [],
+    "supervisor": []
+  },
+  "dry_run": {
+    "commands": [],
+    "impact": "",
+    "required": false
+  },
+  "next_actions": [],
+  "questions_for_user": [],
+  "status": "working",
+  "tasks": [],
+  "user_communications": [
+    {
+      "author": "coach",
+      "id": "{RELAY1}",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "from the coach"
+    }
+  ]
+}
+--- runtime/checklist_state.json
+{
+  "chat_id": "42",
+  "tasks": {
+    "{T1}": {
+      "description": "Keep me",
+      "hash": "39aec138e2a790ae7edc6b203c47020446318f9a",
+      "message_id": 101,
+      "status": "pending"
+    }
+  },
+  "updated_at": "<TS>"
+}
+

@@ -32,6 +32,10 @@ func All(a *app.App) []cli.Command {
 		SystemStart{a},
 		SystemStop{a},
 		SystemDoctor{a},
+		InboxMarkRead{a},
+		StateReset{a},
+		SystemRelay{a},
+		SystemPurge{a},
 	}
 	return append(cmds, TaskCommands(a)...)
 }

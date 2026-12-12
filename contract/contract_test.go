@@ -30,7 +30,8 @@ var update = flag.Bool("update", false, "re-record the golden files from the imp
 type step struct {
 	args    []string
 	stdin   string
-	updates string // getUpdates batch the fake Telegram returns next (JSON array)
+	updates string   // getUpdates batch the fake Telegram returns next (JSON array)
+	env     []string // extra KEY=VALUE for this step ({ROOT} allowed)
 }
 
 type scenario struct {
@@ -156,6 +157,26 @@ func scenarios() []scenario {
 			{args: []string{"system:listen", "--once"}},
 			{args: []string{"inbox:read"}},
 		}},
+		{name: "misc_commands", telegram: true, steps: []step{
+			{args: []string{"human:message", "first"}},
+			{args: []string{"human:message", "second"}},
+			{args: []string{"inbox:mark-read", "{CLI1}"}},
+			{args: []string{"inbox:mark-read"}},
+			{args: []string{"inbox:mark-read", "ALL"}},
+			{args: []string{"task:add", "Keep me", "--no-notify"}},
+			{args: []string{"state:write"}, stdin: `{"status":"working","agents":{"coder":{"x":1}}}`},
+			{args: []string{"state:reset", "--dry-run", "--keep-tasks"}},
+			{args: []string{"state:reset", "--keep-tasks", "--keep-agents"}},
+			{args: []string{"state:reset"}},
+			{args: []string{"system:relay", "--to=nobody", "--text=x"}},
+			{args: []string{"system:relay", "--to=coach", "--text=  "}},
+			{args: []string{"system:relay", "--to=coder", "--text=hi", "--json"}},
+			{args: []string{"system:relay", "--to=coach", "--text=hi"}, env: []string{"TETHER_COACH_CHANNEL={ROOT}/coach.json"}},
+			{args: []string{"system:relay", "--to=coder", "--text=from the coach", "--json"}, env: []string{"TETHER_ROLE=coach", "TETHER_CODER_CHANNEL={ROOT}/state/tether.json"}},
+			{args: []string{"system:relay", "--to=coder", "--text=pic", "--image={ROOT}/nope.png"}, env: []string{"TETHER_ROLE=coach"}},
+			{args: []string{"system:purge", "--lookback=3", "--max-misses=2"}},
+			{args: []string{"system:purge", "--lookback=2", "--quiet"}},
+		}},
 		{name: "poll", steps: []step{
 			{args: []string{"poll:once", "--no-heartbeat"}},
 			{args: []string{"human:message", "ping"}},
@@ -252,6 +273,9 @@ func run(t *testing.T, impl []string, sc scenario) string {
 		cmd := exec.Command(impl[0], append(impl[1:], args...)...)
 		cmd.Dir = root
 		cmd.Env = env
+		for _, kv := range st.env {
+			cmd.Env = append(cmd.Env, n.resolve(kv))
+		}
 		cmd.Stdin = strings.NewReader(n.resolve(st.stdin))
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -337,6 +361,7 @@ type normalizer struct {
 var (
 	reTask  = regexp.MustCompile(`\bt-[0-9a-f]{8}\b`)
 	reCLI   = regexp.MustCompile(`\bcli-\d{14}-[0-9a-f]{6}\b`)
+	reRelay = regexp.MustCompile(`\brelay-\d{14}-\d{4}\b`)
 	reISO   = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
 	reStamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}`)
 	rePlace = regexp.MustCompile(`\{(T|CLI)\d+\}|\{ROOT\}`)
@@ -392,6 +417,7 @@ func (n *normalizer) text(s string) string {
 	s = reDocs.ReplaceAllString(s, "<DOCS>/$1")
 	s = reTask.ReplaceAllStringFunc(s, func(id string) string { return n.token("T", id) })
 	s = reCLI.ReplaceAllStringFunc(s, func(id string) string { return n.token("CLI", id) })
+	s = reRelay.ReplaceAllStringFunc(s, func(id string) string { return n.token("RELAY", id) })
 	s = reISO.ReplaceAllString(s, "<TS>")
 	s = reStamp.ReplaceAllString(s, "<TS>")
 	return s
