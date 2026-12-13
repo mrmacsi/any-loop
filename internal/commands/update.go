@@ -8,6 +8,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/daemons"
+	"github.com/mrmacsi/any-loop/internal/proc"
 	"github.com/mrmacsi/any-loop/internal/update"
 )
 
@@ -106,6 +107,13 @@ func (c SystemUpdate) Run(in cli.Input, o cli.IO) int {
 		} else {
 			o.Line("Awake: restarted on the new version.")
 		}
+	}
+	// The new program sets up what it needs itself (the Stop hook), then
+	// shows the status card, so one command covers the whole update.
+	for _, args := range [][]string{{"hook:install", "on"}, {"system:status"}} {
+		cmd := proc.Command(exe, args...)
+		cmd.Stdout, cmd.Stderr = o.Stdout, o.Stderr
+		cmd.Run()
 	}
 	o.Line("If an agent is running, tell it: Read " + c.A.Layout.Path("docs/boot.coder.md") + " and do exactly what it says. (the docs may have changed)")
 	return cli.OK
