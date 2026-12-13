@@ -296,8 +296,9 @@ func deleteLater(dirs []string) error {
 	}
 	script := "Start-Sleep -Seconds 3; foreach ($d in @(" + strings.Join(quoted, ",") + ")) { " +
 		"for ($i = 0; $i -lt 30 -and (Test-Path -LiteralPath $d); $i++) { " +
-		"Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue; " +
-		"if (Test-Path -LiteralPath $d) { Start-Sleep -Seconds 1 } } }"
+		"try { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction Stop } catch { Write-Output (\"retry \" + $d + \": \" + $_.Exception.Message) }; " +
+		"if (Test-Path -LiteralPath $d) { Start-Sleep -Seconds 1 } }; " +
+		"if (Test-Path -LiteralPath $d) { Write-Output (\"left \" + $d) } else { Write-Output (\"deleted \" + $d) } }"
 	return daemons.SpawnIn(os.TempDir(), "powershell",
 		[]string{"-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", daemons.EncodePowerShell(script)},
 		filepath.Join(os.TempDir(), "tether-uninstall.log"))
