@@ -75,7 +75,7 @@ func startAwake(a *app.App, d daemons.Daemons, args []string, o cli.IO) bool {
 	if cfg.Click {
 		what = "moves the mouse and clicks on empty desktop"
 	}
-	o.Line("Awake: started, " + what + " every " + cfg.Interval.String() + " (log: " + a.Layout.Path("logs/awake.log") + "). Stop it: " + a.Layout.CLI() + " awake:stop")
+	o.Line("Awake: started, " + what + " every " + cfg.Interval.String() + " (log: " + a.Layout.Path("logs/awake.log") + "). Stop it: " + a.Layout.CLI() + " awake stop")
 	return true
 }
 
@@ -204,11 +204,11 @@ func stopAwakeOnStop(a *app.App, d daemons.Daemons, in cli.Input, o cli.IO) {
 		if stopped := d.StopAwake(); len(stopped) > 0 {
 			o.Line("Awake: stopped (" + daemons.Describe(stopped) + ").")
 		} else {
-			o.Line("Awake: could not stop it; try " + a.Layout.CLI() + " awake:stop")
+			o.Line("Awake: could not stop it; try " + a.Layout.CLI() + " awake stop")
 		}
 	case "keep":
-		o.Line("Awake: left running. Stop it later: " + a.Layout.CLI() + " awake:stop")
+		o.Line("Awake: left running. Stop it later: " + a.Layout.CLI() + " awake stop")
 	default:
-		o.Line("Awake: still running. Stop it: " + a.Layout.CLI() + " awake:stop (or system:stop --awake=stop)")
+		o.Line("Awake: still running. Stop it: " + a.Layout.CLI() + " awake stop (or stop --awake=stop)")
 	}
 }

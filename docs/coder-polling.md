@@ -135,6 +135,12 @@ task is complete:
 
 ## How to poll
 
+Every command also has a one-word name (`tether list` shows them):
+`poll` = poll:run, `notify` = notify:send, `write` = state:write,
+`mark` = inbox:mark-read, `inbox` = inbox:read, `tasks` = task:list,
+`start` / `stop` = system:start / system:stop. Either form works; when you
+tell the human a command, use the one-word name.
+
 **Preferred when the host supports it:** if your host can run a shell command
 in the background and wake you when it exits (e.g. Claude Code
 `run_in_background`), run `tether/tether poll:run` that way and wait for
@@ -142,7 +148,7 @@ the exit notification. It owns the whole cadence internally and wakes you only
 when something is actionable, so idle cycles cost no agent turns or tokens.
 Re-launch it after every action, and ALWAYS before ending a turn: while no
 poll:run is waiting, a new message is never seen. The Stop hook
-(`tether hook:install`, added by system:start) sends you back if you forget;
+(`tether hook`, added by system:start) sends you back if you forget;
 when it does, just start poll:run again in the background.
 
 **Primary method otherwise:** use `tether/tether poll:once` via Shell with

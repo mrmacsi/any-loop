@@ -50,7 +50,7 @@ func (c SystemAutostart) Run(in cli.Input, o cli.IO) int {
 			o.Error("Autostart: could not turn it on: " + err.Error())
 			return cli.Error
 		}
-		o.Line("Autostart: ON. At every login this runs: tether system:start")
+		o.Line("Autostart: ON. At every login this runs: tether start")
 		o.Line("  (listener + mouse mover, for " + c.A.Layout.Root + ")")
 		o.Line("  Registered as: " + e.Describe())
 		o.Line("  Log: " + e.Log)

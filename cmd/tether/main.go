@@ -27,21 +27,12 @@ func main() {
 		fmt.Println("tether " + version)
 		return
 	}
-	if len(os.Args) > 1 {
-		switch os.Args[1] {
-		case "update":
-			os.Args[1] = "system:update"
-		case "autostart":
-			os.Args[1] = "system:autostart"
-		case "status":
-			os.Args[1] = "system:status"
-		}
-	}
 	a := app.New(codeDir())
 	a.Version = version
 	k := cli.NewKernel(commands.All(a)...)
 	k.Localize = a.Localize
 	k.CLI = a.Layout.CLI()
+	k.Short, k.ShortHelp = commands.Short()
 	os.Exit(k.Run(os.Args[1:], cli.IO{Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr}))
 }
 

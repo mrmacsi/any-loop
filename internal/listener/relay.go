@@ -198,7 +198,7 @@ func (l Listener) takeRelay(ctx context.Context, from string, id int) {
 	}
 	body := strings.TrimSpace(strings.TrimPrefix(text, prefix))
 	note := "From " + from + " (the agent on that computer, passing on the human's request): " + body +
-		"\n\n(Answer the human as usual. To answer " + from + " itself: tether machine:send " + from + " \"...\")"
+		"\n\n(Answer the human as usual. To answer " + from + " itself: tether send " + from + " \"...\")"
 	if err := l.Store.AppendMessage("relay-"+strconv.Itoa(id), note, "", "human"); err != nil {
 		l.Log(fmt.Sprintf("Relay: could not save message %d: %v", id, err))
 		return

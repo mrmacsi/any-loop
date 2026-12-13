@@ -57,3 +57,41 @@ func TestKernel(t *testing.T) {
 		t.Errorf("unknown = %d %q", code, out.String())
 	}
 }
+
+type nameCmd struct{ name string }
+
+func (c nameCmd) Name() string      { return c.name }
+func (nameCmd) Description() string { return "d" }
+func (nameCmd) Usage() string       { return "u" }
+func (c nameCmd) Run(in Input, o IO) int {
+	o.Line(c.name + " " + strings.Join(in.Positionals(), ","))
+	return OK
+}
+
+func TestShortNames(t *testing.T) {
+	k := NewKernel(nameCmd{"system:start"}, nameCmd{"awake:start"}, nameCmd{"awake:stop"}, nameCmd{"hook:install"}, nameCmd{"hook:stop"})
+	k.Short = map[string]string{"start": "system:start", "awake": "awake:start", "hook": "hook:install"}
+	k.ShortHelp = map[string]string{"start": "start it", "awake": "mouse", "hook": "hook"}
+	cases := map[string]string{
+		"start":           "system:start ",
+		"system:start":    "system:start ",
+		"awake":           "awake:start ",
+		"awake stop":      "awake:stop ",
+		"awake --x":       "awake:start ",
+		"hook on":         "hook:install on",
+		"hook stop":       "hook:stop ",
+		"start extra arg": "system:start extra,arg",
+	}
+	for args, want := range cases {
+		var out bytes.Buffer
+		code := k.Run(strings.Fields(args), IO{Stdout: &out, Stderr: &out})
+		if code != OK || strings.TrimSpace(out.String()) != strings.TrimSpace(want) {
+			t.Errorf("%q -> %d %q, want %q", args, code, out.String(), want)
+		}
+	}
+	var out bytes.Buffer
+	k.Run(nil, IO{Stdout: &out})
+	if !strings.Contains(out.String(), "SHORT NAMES") || !strings.Contains(out.String(), "start      start it") {
+		t.Errorf("list:\n%s", out.String())
+	}
+}

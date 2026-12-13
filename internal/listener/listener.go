@@ -665,7 +665,7 @@ func (l Listener) voiceHint(ctx context.Context) {
 	if len(missing) > 0 {
 		why = "missing " + strings.Join(missing, ", ")
 	}
-	l.say(ctx, "I got your voice note but can't turn it into text on this computer yet ("+why+"). I passed the audio file to the agent. To fix it, run: tether voice:setup")
+	l.say(ctx, "I got your voice note but can't turn it into text on this computer yet ("+why+"). I passed the audio file to the agent. To fix it, run: tether voice")
 }
 
 var blankAudio = regexp.MustCompile(`(?i)^[\[(](blank_audio|silence)[\])]$`)

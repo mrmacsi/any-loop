@@ -51,7 +51,7 @@ func (c SystemUpdate) Run(in cli.Input, o cli.IO) int {
 			return cli.Error
 		}
 	}
-	if in.Has("check") {
+	if in.Has("check") || firstArg(in) == "check" {
 		if update.Newer(tag, current) {
 			o.Line("Update available: tether " + current + " -> " + tag + ". Run: " + c.A.Layout.CLI() + " update")
 		} else {
@@ -94,7 +94,7 @@ func (c SystemUpdate) Run(in cli.Input, o cli.IO) int {
 	if listenerWasUp {
 		stopDaemons(c.A, false, nil)
 		if err := daemons.SpawnOnHost(exe, []string{"system:listen"}, filepath.Join(logs, "listen.out.log"), nil); err != nil {
-			o.Line("Listener: could not restart it (" + err.Error() + "). Run: " + c.A.Layout.CLI() + " system:start")
+			o.Line("Listener: could not restart it (" + err.Error() + "). Run: " + c.A.Layout.CLI() + " start")
 		} else {
 			o.Line("Listener: restarted on the new version.")
 		}
@@ -103,7 +103,7 @@ func (c SystemUpdate) Run(in cli.Input, o cli.IO) int {
 		d.StopAwake()
 		args := append([]string{"awake:run"}, awakeArgs(c.A, nil)...)
 		if err := daemons.SpawnOnHost(exe, args, filepath.Join(logs, "awake.out.log"), nil); err != nil {
-			o.Line("Awake: could not restart it (" + err.Error() + "). Run: " + c.A.Layout.CLI() + " awake:start")
+			o.Line("Awake: could not restart it (" + err.Error() + "). Run: " + c.A.Layout.CLI() + " awake")
 		} else {
 			o.Line("Awake: restarted on the new version.")
 		}

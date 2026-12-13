@@ -240,7 +240,7 @@ func (c SystemStart) Run(in cli.Input, o cli.IO) int {
 
 	// The Stop hook keeps the agent waiting for messages between tasks.
 	if changed, err := setStopHook(hookSettingsFile(c.A), stopHookCommand(), true); err != nil {
-		o.Line("Stop hook: could not install (" + err.Error() + "); run tether hook:install on.")
+		o.Line("Stop hook: could not install (" + err.Error() + "); run tether hook on.")
 	} else if changed {
 		o.Line("Stop hook: installed in .claude/settings.local.json (keeps the agent waiting for messages).")
 	}
@@ -260,7 +260,7 @@ func (c SystemStart) report(ok bool, success string, o cli.IO) bool {
 	if ok {
 		o.Line(success)
 	} else {
-		o.Line("Listener: FAILED to start - see logs/listen.log, or run system:doctor.")
+		o.Line("Listener: FAILED to start - see logs/listen.log, or run tether doctor.")
 	}
 	return ok
 }
@@ -548,7 +548,7 @@ func (c SystemDoctor) Run(in cli.Input, o cli.IO) int {
 	o.Line("== Tether comms doctor ==")
 	o.Line("[" + mark(coderUp) + "] Coder listener (consumes messages + poll votes)")
 	if !coderUp {
-		o.Line("       -> DOWN. Run: " + c.A.Layout.CLI() + " system:start   (it (re)starts the coder listener)")
+		o.Line("       -> DOWN. Run: " + c.A.Layout.CLI() + " start   (it (re)starts the coder listener)")
 	}
 	if len(coach) > 0 {
 		o.Line("[OK ] Coach listener")
@@ -566,7 +566,7 @@ func (c SystemDoctor) Run(in cli.Input, o cli.IO) int {
 	if len(d.Awakes()) > 0 {
 		o.Line("[OK ] Awake (mouse mover)")
 	} else {
-		o.Line("[-- ] Awake (mouse mover not running; start: " + c.A.Layout.CLI() + " awake:start)")
+		o.Line("[-- ] Awake (mouse mover not running; start: " + c.A.Layout.CLI() + " awake)")
 	}
 	if autostartEntry(c.A).Enabled() {
 		o.Line("[OK ] Autostart at login")

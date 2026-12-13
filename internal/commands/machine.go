@@ -26,13 +26,13 @@ func (MachineSend) Description() string {
 	return "Send a message to the agent on another computer that shares this bot (it lands in that agent's inbox)."
 }
 func (MachineSend) Usage() string {
-	return `tether machine:send <machine> "text"   (or --to=<machine> --text=..., or the text on stdin)`
+	return `tether send <machine> "text"   (or --to=<machine> --text=..., or the text on stdin)`
 }
 
 func (c MachineSend) Run(in cli.Input, o cli.IO) int {
 	me := c.A.Machine()
 	if me == "" {
-		o.Line("machine:send needs machine mode on this computer: other computers would not know who sent the message.")
+		o.Line("tether send needs machine mode on this computer: other computers would not know who sent the message.")
 		return cli.Error
 	}
 	args := in.Positionals()

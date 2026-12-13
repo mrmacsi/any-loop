@@ -43,7 +43,7 @@ func statusCard(a *app.App, listenerState string) string {
 	if len(daemonsFor(a).Awakes()) > 0 {
 		add("Mouse mover", "running")
 	} else if awakeEnabled(a) {
-		add("Mouse mover", "not running (start: tether awake:start)")
+		add("Mouse mover", "not running (start: tether awake)")
 	} else {
 		add("Mouse mover", "off (TETHER_AWAKE=0)")
 	}
@@ -124,7 +124,7 @@ func (SystemStatus) Description() string {
 func (SystemStatus) Usage() string { return "./tether system:status" }
 
 func (c SystemStatus) Run(in cli.Input, o cli.IO) int {
-	state := "not running (start: tether system:start)"
+	state := "not running (start: tether start)"
 	if len(daemonsFor(c.A).MainListeners()) > 0 || listenerAlive(c.A, "coder") {
 		state = "running"
 	}

@@ -103,6 +103,10 @@ type Kernel struct {
 	Localize func(string) string
 	// CLI is how to run tether here, e.g. "tether/tether".
 	CLI string
+	// Short maps one-word names to commands ("start" -> "system:start").
+	Short map[string]string
+	// ShortHelp describes each short name in the command list.
+	ShortHelp map[string]string
 }
 
 // NewKernel registers cmds.
@@ -136,6 +140,7 @@ func (k *Kernel) Run(args []string, stdio IO) int {
 		k.printList(stdio)
 		return OK
 	}
+	name, args = k.resolve(name, args)
 	cmd, ok := k.commands[name]
 	if !ok {
 		stdio.Error("Unknown command: " + name + ". Run `" + k.CLI + " list`.")
@@ -154,9 +159,38 @@ func (k *Kernel) Run(args []string, stdio IO) int {
 	return cmd.Run(in, stdio)
 }
 
+// resolve turns the short forms into a command name: "awake stop" ->
+// "awake:stop", then one-word names ("start" -> "system:start").
+func (k *Kernel) resolve(name string, args []string) (string, []string) {
+	if _, ok := k.commands[name]; ok || strings.Contains(name, ":") {
+		return name, args
+	}
+	if len(args) > 1 && !strings.HasPrefix(args[1], "-") {
+		if _, ok := k.commands[name+":"+args[1]]; ok {
+			return name + ":" + args[1], append([]string{name + ":" + args[1]}, args[2:]...)
+		}
+	}
+	if full, ok := k.Short[name]; ok {
+		return full, append([]string{full}, args[1:]...)
+	}
+	return name, args
+}
+
 func (k *Kernel) printList(stdio IO) {
 	stdio.Line("Tether CLI - " + k.CLI + " <command> [args] (--help per command)")
 	stdio.Line("")
+	if len(k.Short) > 0 {
+		stdio.Line("SHORT NAMES (the long name works too)")
+		var shorts []string
+		for s := range k.Short {
+			shorts = append(shorts, s)
+		}
+		sort.Strings(shorts)
+		for _, s := range shorts {
+			stdio.Line(fmt.Sprintf("  %-10s %s", s, k.ShortHelp[s]))
+		}
+		stdio.Line("")
+	}
 	groups := map[string][]Command{}
 	for _, name := range k.Names() {
 		group, _, _ := strings.Cut(name, ":")

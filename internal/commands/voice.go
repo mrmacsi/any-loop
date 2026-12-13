@@ -44,12 +44,12 @@ func (c VoiceSetup) Run(in cli.Input, o cli.IO) int {
 	t := find()
 	o.Line("Voice notes -> text (runs on this computer, nothing is uploaded):")
 	show(t)
-	if in.Has("check") {
+	if in.Has("check") || firstArg(in) == "check" {
 		if t.Ready() {
 			o.Line("Ready.")
 			return cli.OK
 		}
-		o.Line("Not ready. Run: tether voice:setup")
+		o.Line("Not ready. Run: tether voice")
 		return cli.Error
 	}
 
@@ -124,7 +124,7 @@ func (c VoiceSetup) Run(in cli.Input, o cli.IO) int {
 			o.Line("  installed " + bin)
 		}
 		if t.FFmpeg == "" {
-			todo = append(todo, "Install ffmpeg: winget install --id Gyan.FFmpeg -e   (then open a new terminal and run tether voice:setup --check)")
+			todo = append(todo, "Install ffmpeg: winget install --id Gyan.FFmpeg -e   (then open a new terminal and run tether voice check)")
 		}
 	default:
 		if t.FFmpeg == "" {

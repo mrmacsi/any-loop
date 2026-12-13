@@ -63,7 +63,7 @@ func TestRelayMacToWin(t *testing.T) {
 		t.Fatal("win should take the message")
 	}
 	texts := unreadTexts(t, winStore)
-	if len(texts) != 1 || !strings.HasPrefix(texts[0], "From mac") || !strings.Contains(texts[0], "check the windows") || !strings.Contains(texts[0], "machine:send mac") {
+	if len(texts) != 1 || !strings.HasPrefix(texts[0], "From mac") || !strings.Contains(texts[0], "check the windows") || !strings.Contains(texts[0], "tether send mac") {
 		t.Fatalf("win inbox = %q", texts)
 	}
 	if !strings.Contains(bot.markups[id], "delivered to win") {

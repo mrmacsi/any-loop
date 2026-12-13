@@ -110,7 +110,7 @@ func (c HookInstall) Run(in cli.Input, o cli.IO) int {
 		if hasStopHook(file) {
 			o.Line("Stop hook: on (" + file + ").")
 		} else {
-			o.Line("Stop hook: off. Turn it on with: tether hook:install on")
+			o.Line("Stop hook: off. Turn it on with: tether hook on")
 		}
 	default:
 		o.Line("Usage: " + c.Usage())

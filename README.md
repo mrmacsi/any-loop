@@ -120,25 +120,25 @@ it.
 ### 5. Check and start
 
 ```
-tether system:preflight
+tether check
 ```
 
 It must end with `Result: READY`. If not, each `PROBLEM:` line comes with a
-`FIX:` line. Without a `.env`, `version`, `list` and `system:preflight` still
+`FIX:` line. Without a `.env`, `version`, `list` and `tether check` still
 run (preflight names the missing settings); everything that talks to Telegram
 needs it.
 
 Then start the Telegram listener:
 
 ```
-tether system:start
+tether start
 ```
 
 It runs the preflight again, starts the listener in the background (running it
-again never starts a second one) and ends with `Ready.`. `system:doctor` must
-say `HEALTHY`; `system:stop` stops the listener.
+again never starts a second one) and ends with `Ready.`. `tether doctor` must
+say `HEALTHY`; `tether stop` stops the listener.
 
-`system:start` also starts the **mouse mover** (`awake`), which keeps the
+`tether start` also starts the **mouse mover** (`awake`), which keeps the
 computer from going idle while the agent works: every minute it moves the
 mouse to a random spot on the main screen and keeps the display and system
 awake. Turn it off with `TETHER_AWAKE=0` in `.env`; see
@@ -181,7 +181,7 @@ messages, tasks, logs and settings. If the listener or the mouse mover was
 running, it restarts them on the new version. Nothing updates by itself: it
 only runs when you type it.
 
-- `tether update --check` only says whether a newer version exists.
+- `tether update check` only says whether a newer version exists.
 - `tether version` shows the version you have.
 - **Windows:** a running program cannot be overwritten, so the old
   `tether.exe` is renamed to `tether.exe.old` and deleted the next time
@@ -203,7 +203,7 @@ From the project root:
    close it too: Ctrl+C in its window, or end its `tether` process):
 
    ```
-   tether system:stop
+   tether stop
    ```
 
 2. Delete the tether folder. It holds the program, the docs and everything
@@ -234,7 +234,7 @@ votes from anyone else are ignored too.
 In a private chat with the bot this is automatic: the chat id is your user
 id. If `TELEGRAM_CHAT_ID` is a group (a negative id), set
 `TELEGRAM_OWNER_ID` to your own user id (several ids: comma list), or anyone
-in the group can give orders. `tether system:doctor` shows whether the lock
+in the group can give orders. `tether doctor` shows whether the lock
 is on.
 
 ### The listener restarts itself (watchdog)
@@ -242,18 +242,18 @@ is on.
 If the listener crashes or its process gets killed, it starts again by
 itself within seconds and tells you on Telegram. If it keeps crashing, you
 get one more message after 5 crashes in a row, and it keeps retrying every
-minute. `tether system:stop` stops it for good (until `system:start`). Turn
+minute. `tether stop` stops it for good (until `tether start`). Turn
 the watchdog off with `TETHER_WATCHDOG=0` in `.env`.
 
 ### No message goes unanswered
 
 The agent only notices a new message while it is waiting for one
-(`tether poll:run`). So that it can never forget to wait again after a task,
-`tether system:start` adds a Stop hook to the project's
+(`tether poll`). So that it can never forget to wait again after a task,
+`tether start` adds a Stop hook to the project's
 `.claude/settings.local.json`: when the agent tries to go idle while the loop
 is open and nothing is waiting, the hook sends it back to waiting. It lets the
-agent stop after `@close`, `system:stop`, or when no loop has run for 12 hours.
-Turn it off with `tether hook:install off` (back on: `tether hook:install on`).
+agent stop after `@close`, `tether stop`, or when no loop has run for 12 hours.
+Turn it off with `tether hook off` (back on: `tether hook on`).
 The hook loads when the agent session starts.
 
 As a backup, if a message stays unread for 10 minutes while nothing is
@@ -264,7 +264,7 @@ busy or stopped instead of wondering why there is no reply.
 
 Telegram lets only one listener read a bot at a time. If tether runs on two
 computers or in two projects at once, give each its own bot (its own `.env`),
-or run `system:stop` on the other one first. Two listeners on one bot fight
+or run `tether stop` on the other one first. Two listeners on one bot fight
 each other (Telegram `409` errors) and messages arrive late.
 
 ### Troubleshooting
@@ -281,11 +281,11 @@ each other (Telegram `409` errors) and messages arrive late.
 
 ## How it works
 
-- The **listener** (`system:listen`, started by `system:start`) fetches your
+- The **listener** (`system:listen`, started by `tether start`) fetches your
   Telegram messages into `tether/tether.json`, the channel file.
-- The **agent** runs `tether/tether poll:run`, which waits until something
+- The **agent** runs `tether poll`, which waits until something
   needs it (a message, a queued task, a periodic self-check) and returns.
-- The agent replies with `tether/tether notify:send`, asks with polls, and
+- The agent replies with `tether notify`, asks with polls, and
   tracks work with `tether/tether task:*` (each task gets its own Telegram
   message that is ticked when done).
 
@@ -293,7 +293,7 @@ The rules the agent follows are in `tether/docs/` (start at `boot.coder.md`).
 
 ## Mouse mover (awake)
 
-Started by `system:start` unless `TETHER_AWAKE=0` is in `.env`. Every
+Started by `tether start` unless `TETHER_AWAKE=0` is in `.env`. Every
 interval (default 1 minute) it moves the mouse to a random spot on the
 primary screen, and while it runs the display and system do not sleep. It
 only moves by default; with `TETHER_AWAKE_CLICK=1` it also clicks, but only
@@ -301,16 +301,16 @@ on empty desktop (never on a window or the taskbar/Dock; when unsure it does
 not click). Every move and click is logged to `tether/logs/awake.log`.
 
 ```
-tether awake:status                 # running? (exit 0 yes, 2 no)
-tether awake:stop                   # stop it
-tether awake:start [click] [interval=30s]   # start it by hand
-tether awake:run   [click] [interval=30s]   # run it in this terminal
+tether awake status                 # running? (exit 0 yes, 2 no)
+tether awake stop                   # stop it
+tether awake [click] [interval=30s]        # start it by hand
+tether awake run [click] [interval=30s]    # run it in this terminal
 ```
 
 It stops by itself when you move the mouse into the **top left corner** of
 the main screen (within 5 px).
 
-**Stopping tether:** `system:stop` in a terminal asks `Stop the mouse mover
+**Stopping tether:** `tether stop` in a terminal asks `Stop the mouse mover
 (awake) too? [Y/n]`. `--awake=stop` or `--awake=keep` answers in advance;
 without a terminal (an agent running it) it is left running. When you end
 the loop with `@close`, the agent asks you first (tap a button).
@@ -323,24 +323,32 @@ limitations and the standalone program: [tools/awake/README.md](tools/awake/READ
 
 ## Commands
 
-`tether list` shows every command; add `--help` to any of them.
+Every everyday command is one word. `tether list` shows them all; add
+`--help` to any of them. The long names (`system:start`, `voice:setup`, ...)
+still work, and so does a group plus a word (`tether awake stop`).
 
 ```
-tether system:start | system:stop | system:doctor | system:preflight
-tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
-tether update [--check]                      # update in place to the latest release
-tether autostart [on|off]                    # start listener + mouse mover at login
-tether status                                # one-screen status (same as @status)
-tether voice:setup [--check]                 # voice notes -> text on this computer
-tether hook:install [on|off|status]         # Stop hook: keep the agent waiting for messages
-tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
-tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
-tether poll:run | poll:once                  # the agent's wait loop
-tether task:list | task:add | task:start | task:set | task:complete | task:resolve
-printf '%s' '<json>' | tether state:write    # agent status, questions, next steps
-tether human:message "text"                  # talk to the agent from the terminal
-tether system:purge                          # delete the bot's recent chat messages
+tether start                 # start the listener (and the mouse mover)
+tether stop                  # stop the listener
+tether update                # update to the latest release, restart, show status
+tether status                # one-screen status (same as @status)
+tether autostart on|off      # start by itself at login
+tether doctor                # check the Telegram connection
+tether check                 # check the setup before starting
+tether voice                 # voice notes -> text on this computer (voice check)
+tether awake                 # mouse mover: awake | awake stop | awake status
+tether hook on|off|status    # Stop hook: keeps the agent waiting for messages
+tether send <machine> "text" # message the agent on another computer
+tether notify "text"         # send a Telegram message [--photo=PATH|--document=PATH]
+tether inbox                 # unread messages [--json|--all|--peek]
+tether tasks | add | done    # task queue: show, add, complete
+tether message "text"        # talk to the agent from the terminal
+tether purge                 # delete the bot's recent chat messages
 ```
+
+For agents: `tether poll` waits for the next message,
+`printf '%s' '<json>' | tether write` updates status, questions and next steps,
+`tether mark <id>` marks a message read.
 
 Status commands: send just `@tasks`, `@pending` or `@completed` to the bot and
 the listener answers right away with one message per task, even while the agent
@@ -349,7 +357,7 @@ is busy. Send `@status` for one card with the listener, mouse mover, agent
 autostart; `tether status` shows the same card in the terminal.
 
 Images: send a photo and the listener saves it to `tether/inbox/` and tells the
-agent where. The agent sends screenshots with `notify:send --photo=PATH
+agent where. The agent sends screenshots with `tether notify --photo=PATH
 --message="what it shows"`.
 
 Voice notes: send a voice message and the agent gets it as text. It is
@@ -357,7 +365,7 @@ turned into text on your own computer (whisper.cpp), nothing is uploaded.
 Set it up once per computer:
 
 ```
-tether voice:setup
+tether voice
 ```
 
 It downloads the speech model (`--model=small` for better accuracy, about
@@ -365,7 +373,7 @@ It downloads the speech model (`--model=small` for better accuracy, about
 Homebrew on macOS, downloads whisper.cpp on Windows (ffmpeg there:
 `winget install --id Gyan.FFmpeg -e`), and ends with a test run. Until it is
 set up, a voice note still reaches the agent as an audio file and you get a
-message saying how to fix it. `tether voice:setup --check` shows what is
+message saying how to fix it. `tether voice check` shows what is
 there. Language is detected by itself (`TETHER_WHISPER_LANG=en` to fix it).
 
 Files: send any file (document, PDF, zip, video, up to Telegram's 20 MB for
@@ -421,10 +429,10 @@ TETHER_CHANNEL_FILE=tether/coach_channel.json
 ```
 
 Kick it off with `Read tether/docs/boot.coach.md and do exactly what it says.`
-`system:start` then also runs the coach listener; `system:stop --coach` stops
+`tether start` then also runs the coach listener; `tether stop --coach` stops
 only that one. All bots can share one Telegram group: messages that mention or
 reply to the coach go to the coach, everything else to the coder.
-`system:relay --to=coach|coder --text="..."` passes a note between the windows.
+`tether relay --to=coach|coder --text="..."` passes a note between the windows.
 
 ## Settings (.env)
 
@@ -443,7 +451,7 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_WHISPER_BIN`, `TETHER_WHISPER_MODEL`, `TETHER_FFMPEG_BIN` | Use these programs/model for voice notes instead of looking for them |
 | `TETHER_BUTTONS` | `0` = ask questions as Telegram polls instead of answer buttons (default buttons) |
 | `TETHER_WATCHDOG` | `0` = do not restart the listener after a crash (default on) |
-| `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |
+| `TETHER_AWAKE` | `0` = do not start the mouse mover with `tether start` (default on) |
 | `TETHER_AWAKE_INTERVAL` | Time between mouse moves, e.g. `30s`, `2m` (default `1m`) |
 | `TETHER_AWAKE_CLICK` | `1` = also click, only on empty desktop (default off) |
 

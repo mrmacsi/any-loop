@@ -250,3 +250,50 @@ func scalar(v any) string {
 }
 
 func mkdirFor(file string) error { return os.MkdirAll(filepath.Dir(file), 0o775) }
+
+// Short is the one-word name of each everyday command with a plain
+// description; the long names keep working, and "tether awake stop" style
+// (group + word) works for every command.
+func Short() (map[string]string, map[string]string) {
+	table := [][3]string{
+		{"start", "system:start", "start the listener (and mouse mover)"},
+		{"stop", "system:stop", "stop the listener"},
+		{"update", "system:update", "update tether and restart what was running"},
+		{"status", "system:status", "one-screen status (same as @status)"},
+		{"autostart", "system:autostart", "start by itself at login: on | off"},
+		{"doctor", "system:doctor", "check the Telegram connection"},
+		{"check", "system:preflight", "check the setup before starting"},
+		{"voice", "voice:setup", "set up voice notes -> text"},
+		{"send", "machine:send", "message the agent on another computer: send <machine> \"text\""},
+		{"notify", "notify:send", "send a Telegram message"},
+		{"awake", "awake:start", "start the mouse mover (awake stop | awake status)"},
+		{"hook", "hook:install", "Stop hook that keeps the agent waiting: on | off | status"},
+		{"admin", "admin:serve", "local admin page"},
+		{"purge", "system:purge", "delete recent chat messages"},
+		{"listen", "system:listen", "run the listener in this terminal"},
+		{"relay", "system:relay", "pass a message to the other agent window"},
+		{"poll", "poll:run", "wait for the next message (agents)"},
+		{"inbox", "inbox:read", "show unread messages"},
+		{"mark", "inbox:mark-read", "mark messages read"},
+		{"write", "state:write", "update the channel (agents)"},
+		{"reset", "state:reset", "reset the channel"},
+		{"tasks", "task:list", "show the task queue"},
+		{"add", "task:add", "add tasks"},
+		{"done", "task:complete", "complete tasks"},
+		{"answer", "sup:answer", "answer a question"},
+		{"message", "human:message", "type a message as if sent on Telegram"},
+	}
+	names, help := map[string]string{}, map[string]string{}
+	for _, t := range table {
+		names[t[0]], help[t[0]] = t[1], t[2]
+	}
+	return names, help
+}
+
+// firstArg is the first positional argument, lowercased ("" when none).
+func firstArg(in cli.Input) string {
+	if p := in.Positionals(); len(p) > 0 {
+		return strings.ToLower(p[0])
+	}
+	return ""
+}

@@ -256,7 +256,7 @@ exit=0
 -> download files/old.jpg
 -> getFile [coder-token] file_id="v1"
 -> download files/v1.oga
--> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="I got your voice note but can't turn it into text on this computer yet (missing ffmpeg, whisper.cpp (whisper-cli), a speech model). I passed the audio file to the agent. To fix it, run: <CLI> voice:setup"
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="I got your voice note but can't turn it into text on this computer yet (missing ffmpeg, whisper.cpp (whisper-cli), a speech model). I passed the audio file to the agent. To fix it, run: tether voice"
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Tasks report — 1 in queue, 0 completed today."
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Queued work"
 -> getFile [coder-token] file_id="doc1"
