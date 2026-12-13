@@ -12,6 +12,7 @@ import (
 
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/cli"
+	"github.com/mrmacsi/any-loop/internal/proc"
 	"github.com/mrmacsi/any-loop/internal/voice"
 )
 
@@ -94,7 +95,7 @@ func (c VoiceSetup) Run(in cli.Input, o cli.IO) int {
 				break
 			}
 			o.Line("Installing with Homebrew: " + strings.Join(pkgs, " ") + " ...")
-			cmd := exec.Command(brew, append([]string{"install"}, pkgs...)...)
+			cmd := proc.Command(brew, append([]string{"install"}, pkgs...)...)
 			cmd.Stdout, cmd.Stderr = o.Stdout, o.Stdout
 			if err := cmd.Run(); err != nil {
 				todo = append(todo, "Homebrew failed; run it yourself: brew install "+strings.Join(pkgs, " "))
@@ -145,7 +146,7 @@ func (c VoiceSetup) Run(in cli.Input, o cli.IO) int {
 	}
 	// A quick real run: one second of silence must go through cleanly.
 	sample := filepath.Join(dir, "check.wav")
-	if out, err := exec.Command(t.FFmpeg, "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "1", sample).CombinedOutput(); err != nil {
+	if out, err := proc.Command(t.FFmpeg, "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "1", sample).CombinedOutput(); err != nil {
 		o.Line("ffmpeg check failed: " + strings.TrimSpace(string(out)))
 		return cli.Error
 	}

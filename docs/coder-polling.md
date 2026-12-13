@@ -140,7 +140,10 @@ in the background and wake you when it exits (e.g. Claude Code
 `run_in_background`), run `tether/tether poll:run` that way and wait for
 the exit notification. It owns the whole cadence internally and wakes you only
 when something is actionable, so idle cycles cost no agent turns or tokens.
-Re-launch it after every action.
+Re-launch it after every action, and ALWAYS before ending a turn: while no
+poll:run is waiting, a new message is never seen. The Stop hook
+(`tether hook:install`, added by system:start) sends you back if you forget;
+when it does, just start poll:run again in the background.
 
 **Primary method otherwise:** use `tether/tether poll:once` via Shell with
 `block_until_ms` set to the recommended wait time (from `next_wait_ms` in its

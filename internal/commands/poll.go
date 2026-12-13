@@ -13,6 +13,8 @@ import (
 	"github.com/mrmacsi/any-loop/internal/daemons"
 	"github.com/mrmacsi/any-loop/internal/jsonx"
 	"github.com/mrmacsi/any-loop/internal/poll"
+	"github.com/mrmacsi/any-loop/internal/proc"
+	"github.com/mrmacsi/any-loop/internal/waiter"
 )
 
 // PollOnce is poll:once.
@@ -46,7 +48,11 @@ func (PollRun) Usage() string {
 
 func (c PollRun) Run(in cli.Input, o cli.IO) int {
 	maxCycles := atLeastOne(poll.PHPInt(in.Flag("max-cycles", "")), poll.MaxCycles)
+	// The wait marker lets the Stop hook and the listener see that someone
+	// is waiting for messages (see package waiter).
+	done := waiter.Start(waiter.File(c.A.Layout.RuntimeDir(), c.A.Store.Path))
 	r := pollService(c.A).Run(maxCycles, !in.Has("no-heartbeat"))
+	done(r.Code)
 	return emitPoll(o, r, in.Has("pretty"))
 }
 
@@ -116,7 +122,7 @@ func stopBackground(a *app.App) bool {
 			a.Log.Log("@close teardown skipped: stop script missing (" + path + ")")
 			return false
 		}
-		out, err := exec.Command("bash", path).CombinedOutput()
+		out, err := proc.Command("bash", path).CombinedOutput()
 		a.Log.Log("@close teardown " + teardownStatus(err) + ": " + firstLines(string(out), 12))
 		return err == nil
 	}

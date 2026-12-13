@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+
+	"github.com/mrmacsi/any-loop/internal/proc"
 )
 
 // The installers also put a copy of tether on the PATH (Windows:
@@ -102,7 +104,7 @@ func launch() (handled bool, code int) {
 
 // run starts the project's tether with our stdio and returns its exit code.
 func run(target string, args []string) int {
-	cmd := exec.Command(target, args...)
+	cmd := proc.Command(target, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.Env = append(os.Environ(), noLauncherEnv+"=1")
 	ignoreInterrupts() // Ctrl+C reaches the child too; let it decide

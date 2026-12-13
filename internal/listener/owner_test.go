@@ -203,7 +203,7 @@ func TestButtonAnswer(t *testing.T) {
 	}
 	calls := strings.Join(bot.calls, "\n")
 	for _, want := range []string{
-		"answerCallbackQuery callback_query_id=cb1\n",                 // stranger: silent ack
+		"answerCallbackQuery callback_query_id=cb1\n",                     // stranger: silent ack
 		"answerCallbackQuery callback_query_id=cb2 text=Got it: b) right", // owner
 		"editMessageText chat_id=111 disable_web_page_preview=true message_id=55 text=Q7. Left or right?\n\nAnswered: b) right",
 		"answerCallbackQuery callback_query_id=cb3 text=Already answered: b",

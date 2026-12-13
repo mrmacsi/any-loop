@@ -10,10 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/mrmacsi/any-loop/internal/proc"
 )
 
 // Entry is one project's login item.
@@ -163,7 +164,7 @@ func (e Entry) Describe() string {
 
 // ExecRun runs a real command.
 func ExecRun(name string, args ...string) (string, error) {
-	out, err := exec.Command(name, args...).CombinedOutput()
+	out, err := proc.Command(name, args...).CombinedOutput()
 	return string(out), err
 }
 

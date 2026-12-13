@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/mrmacsi/any-loop/internal/proc"
 )
 
 // DefaultModel is downloaded by voice:setup: multilingual, about 140 MB,
@@ -135,11 +137,11 @@ func (t Tools) Transcribe(path, lang string, threads int) (string, error) {
 		threads = 4
 	}
 	wav := strings.TrimSuffix(path, filepath.Ext(path)) + ".16k.wav"
-	if out, err := exec.Command(t.FFmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", path, "-ar", "16000", "-ac", "1", "-f", "wav", wav).CombinedOutput(); err != nil {
+	if out, err := proc.Command(t.FFmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", path, "-ar", "16000", "-ac", "1", "-f", "wav", wav).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("ffmpeg: %v %s", err, strings.TrimSpace(string(out)))
 	}
 	defer os.Remove(wav)
-	out, err := exec.Command(t.Bin, "-m", t.Model, "-f", wav, "-t", fmt.Sprint(threads), "-l", lang, "-nt", "-np").Output()
+	out, err := proc.Command(t.Bin, "-m", t.Model, "-f", wav, "-t", fmt.Sprint(threads), "-l", lang, "-nt", "-np").Output()
 	if err != nil {
 		return "", fmt.Errorf("whisper-cli: %v", err)
 	}

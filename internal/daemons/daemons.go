@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/mrmacsi/any-loop/internal/proc"
 )
 
 // Runner runs a command line through the OS shell: exit code and output lines.
@@ -340,9 +342,9 @@ func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + 
 func shellRunner(command string) (int, []string) {
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		cmd = exec.Command("cmd", "/C", command)
+		cmd = proc.Command("cmd", "/C", command)
 	} else {
-		cmd = exec.Command("sh", "-c", command)
+		cmd = proc.Command("sh", "-c", command)
 	}
 	out, err := cmd.Output()
 	code := 0

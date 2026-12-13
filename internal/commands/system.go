@@ -238,6 +238,13 @@ func (c SystemStart) Run(in cli.Input, o cli.IO) int {
 		o.Line("Awake: off (TETHER_AWAKE=0 in .env).")
 	}
 
+	// The Stop hook keeps the agent waiting for messages between tasks.
+	if changed, err := setStopHook(hookSettingsFile(c.A), stopHookCommand(), true); err != nil {
+		o.Line("Stop hook: could not install (" + err.Error() + "); run tether hook:install on.")
+	} else if changed {
+		o.Line("Stop hook: installed in .claude/settings.local.json (keeps the agent waiting for messages).")
+	}
+
 	o.Line("")
 	o.Line("== Tasks ==")
 	Task{A: c.A, Sub: "list"}.Run(cli.ParseInput(nil), o)

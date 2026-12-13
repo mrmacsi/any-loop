@@ -12,6 +12,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/jsonx"
 	"github.com/mrmacsi/any-loop/internal/notifier"
 	"github.com/mrmacsi/any-loop/internal/poll"
+	"github.com/mrmacsi/any-loop/internal/proc"
 	"github.com/mrmacsi/any-loop/internal/questions"
 	"github.com/mrmacsi/any-loop/internal/supervisor"
 )
@@ -410,7 +411,7 @@ func (s Sup) runReport(doc *jsonx.Object, force bool) reportResult {
 	mins, secs := elapsed/60, elapsed%60
 
 	var gitLines []string
-	if out, err := exec.Command("git", "-C", s.A.Layout.Root, "status", "--short").Output(); err == nil {
+	if out, err := proc.Command("git", "-C", s.A.Layout.Root, "status", "--short").Output(); err == nil {
 		for _, l := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
 			if l != "" {
 				gitLines = append(gitLines, l)
@@ -680,7 +681,7 @@ func (s Sup) emitCycle(out *jsonx.Object, asJSON bool, o cli.IO) int {
 
 // notify posts through the supervisor bot (this binary's notify:send).
 func (s Sup) notify(message, label string, o cli.IO) int {
-	out, err := exec.Command(selfExe(), "notify:send", "--role=supervisor", "--message="+message).CombinedOutput()
+	out, err := proc.Command(selfExe(), "notify:send", "--role=supervisor", "--message="+message).CombinedOutput()
 	if err != nil {
 		code := 1
 		if exit, ok := err.(*exec.ExitError); ok {

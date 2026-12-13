@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -104,3 +104,26 @@ jobs:
           $env:VOICE_REAL_WANT = "login page"
           go test -count=1 -run TestRealTranscribe -v ./internal/voice
           if ($LASTEXITCODE -ne 0) { throw "transcription test failed" }
+      - name: background listener opens no console windows
+        shell: pwsh
+        run: |
+          go build -o "$env:RUNNER_TEMP\bg\tether\tether.exe" ./cmd/tether
+          Copy-Item -Recurse docs "$env:RUNNER_TEMP\bg\tether\docs"
+          Set-Content "$env:RUNNER_TEMP\bg\.env" "TELEGRAM_BOT_TOKEN=1:ci-fake`nTELEGRAM_CHAT_ID=1`nTETHER_AWAKE=0`nTETHER_MACHINE="
+          Push-Location "$env:RUNNER_TEMP\bg"
+          & .\tether\tether.exe system:start
+          Start-Sleep -Seconds 12
+          $procs = @(Get-CimInstance Win32_Process -Filter "Name='tether.exe'")
+          Write-Host "tether processes: $($procs.Count)"
+          $ids = @($procs | ForEach-Object { $_.ProcessId })
+          # A console window belongs to the conhost/OpenConsole started for its program.
+          $consoles = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'conhost.exe', 'OpenConsole.exe' -and $ids -contains $_.ParentProcessId })
+          $windows = @($consoles | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } | Where-Object { $_.MainWindowHandle -ne 0 })
+          $windows += @($ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.MainWindowHandle -ne 0 })
+          Write-Host "consoles under tether: $($consoles.Count), with a window: $($windows.Count)"
+          Get-Content tether\logs\listen.log -ErrorAction SilentlyContinue | Select-Object -Last 8
+          & .\tether\tether.exe system:stop --awake=keep
+          Pop-Location
+          if ($procs.Count -lt 2) { throw 'expected the watchdog and its listener child' }
+          if ($windows.Count -gt 0) { throw 'a background tether process opened a window' }
+          Write-Host "no windows OK"

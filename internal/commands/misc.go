@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"os/exec"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +13,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/jsonx"
 	"github.com/mrmacsi/any-loop/internal/poll"
+	"github.com/mrmacsi/any-loop/internal/proc"
 )
 
 // InboxMarkRead is inbox:mark-read.
@@ -188,7 +188,7 @@ func randomDigits(n int) string {
 // runSelf runs this binary with args and waits; output is discarded.
 func runSelf(args ...string) {
 	if exe := selfExe(); exe != "" {
-		exec.Command(exe, args...).Run()
+		proc.Command(exe, args...).Run()
 	}
 }
 

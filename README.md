@@ -245,6 +245,21 @@ get one more message after 5 crashes in a row, and it keeps retrying every
 minute. `tether system:stop` stops it for good (until `system:start`). Turn
 the watchdog off with `TETHER_WATCHDOG=0` in `.env`.
 
+### No message goes unanswered
+
+The agent only notices a new message while it is waiting for one
+(`tether poll:run`). So that it can never forget to wait again after a task,
+`tether system:start` adds a Stop hook to the project's
+`.claude/settings.local.json`: when the agent tries to go idle while the loop
+is open and nothing is waiting, the hook sends it back to waiting. It lets the
+agent stop after `@close`, `system:stop`, or when no loop has run for 12 hours.
+Turn it off with `tether hook:install off` (back on: `tether hook:install on`).
+The hook loads when the agent session starts.
+
+As a backup, if a message stays unread for 10 minutes while nothing is
+waiting, the listener tells you once on Telegram, so you know the agent is
+busy or stopped instead of wondering why there is no reply.
+
 ### One bot per running computer/project
 
 Telegram lets only one listener read a bot at a time. If tether runs on two
@@ -317,6 +332,7 @@ tether update [--check]                      # update in place to the latest rel
 tether autostart [on|off]                    # start listener + mouse mover at login
 tether status                                # one-screen status (same as @status)
 tether voice:setup [--check]                 # voice notes -> text on this computer
+tether hook:install [on|off|status]         # Stop hook: keep the agent waiting for messages
 tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
 tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
 tether poll:run | poll:once                  # the agent's wait loop

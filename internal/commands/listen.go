@@ -18,7 +18,9 @@ import (
 	"github.com/mrmacsi/any-loop/internal/listener"
 	"github.com/mrmacsi/any-loop/internal/notifier"
 	"github.com/mrmacsi/any-loop/internal/poll"
+	"github.com/mrmacsi/any-loop/internal/proc"
 	"github.com/mrmacsi/any-loop/internal/status"
+	"github.com/mrmacsi/any-loop/internal/waiter"
 )
 
 // SystemListen is system:listen, the Telegram listener daemon.
@@ -108,6 +110,11 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		presence = &listener.Presence{Client: l.Client, ChatID: l.ChatID, Machine: l.Machine}
 	}
 	var presenceAt time.Time
+	// Unanswered-message note: on the host only (a container cannot see
+	// the agent's poll:run), never in --once runs.
+	waitFile := waiter.File(c.A.Layout.RuntimeDir(), c.A.Store.Path)
+	checkWaiting := !once && role != "coach" && !listener.InContainer()
+	var waitingAt time.Time
 	for {
 		stampListener(c.A, role)
 		if presence != nil && time.Since(presenceAt) >= listener.PresenceEvery {
@@ -118,6 +125,14 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		}
 		if written := l.PollOnce(context.Background()); written > 0 {
 			logf("Wrote " + strconv.Itoa(written) + " message(s) into user_communications.")
+		}
+		if checkWaiting && time.Since(waitingAt) >= 30*time.Second {
+			// No marker yet: this agent never used poll:run, so there is
+			// nothing to judge by.
+			if m, ok := waiter.Read(waitFile); ok {
+				l.CheckUnanswered(context.Background(), m.Waiting(waiter.Alive), time.Now())
+			}
+			waitingAt = time.Now()
 		}
 		c.A.Store.PruneRead(60 * time.Second)
 		if once {
@@ -166,7 +181,7 @@ func (c SystemListen) watch(exe, role string, creds app.Credentials, logf func(s
 	sender := notifier.Sender{Client: c.A.Telegram(creds.Token), ChatID: creds.ChatID}
 	w := listener.Watchdog{
 		Spawn: func() *exec.Cmd {
-			cmd := exec.Command(exe, args...)
+			cmd := proc.Command(exe, args...)
 			cmd.Env = append(os.Environ(), listener.ChildEnv+"=1", "TETHER_NO_LAUNCHER=1")
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, os.Stdout, os.Stderr
 			return cmd

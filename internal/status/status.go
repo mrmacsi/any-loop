@@ -5,11 +5,12 @@ package status
 
 import (
 	"fmt"
-	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/mrmacsi/any-loop/internal/proc"
 )
 
 // Battery is the charge state; OK is false on machines without a battery.
@@ -135,7 +136,7 @@ func (g Git) String() string {
 // ReadGit asks git about root.
 func ReadGit(root string) Git {
 	run := func(args ...string) (string, error) {
-		out, err := exec.Command("git", append([]string{"-C", root}, args...)...).Output()
+		out, err := proc.Command("git", append([]string{"-C", root}, args...)...).Output()
 		return strings.TrimSpace(string(out)), err
 	}
 	branch, err := run("rev-parse", "--abbrev-ref", "HEAD")
