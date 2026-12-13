@@ -49,6 +49,7 @@ func All(a *app.App) []cli.Command {
 		VoiceSetup{a},
 		HookStop{a},
 		HookInstall{a},
+		MachineSend{a},
 	}
 	cmds = append(cmds, TaskCommands(a)...)
 	return append(cmds, SupCommands(a)...)

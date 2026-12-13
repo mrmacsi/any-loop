@@ -32,11 +32,12 @@ func TestPresenceParseMergeRender(t *testing.T) {
 
 // pinBot is a chat with one pinned message, as getChat reports it.
 type pinBot struct {
-	mu     sync.Mutex
-	nextID int
-	texts  map[int]string
-	pinned int
-	sends  int
+	mu      sync.Mutex
+	nextID  int
+	texts   map[int]string
+	markups map[int]string
+	pinned  int
+	sends   int
 }
 
 func (b *pinBot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -55,7 +56,21 @@ func (b *pinBot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.nextID++
 		b.sends++
 		b.texts[b.nextID] = r.Form.Get("text")
+		if b.markups == nil {
+			b.markups = map[int]string{}
+		}
+		b.markups[b.nextID] = r.Form.Get("reply_markup")
 		reply(map[string]any{"message_id": b.nextID})
+	case "editMessageReplyMarkup":
+		id, _ := strconv.Atoi(r.Form.Get("message_id"))
+		text, ok := b.texts[id]
+		if !ok || b.markups[id] == r.Form.Get("reply_markup") {
+			w.WriteHeader(400)
+			json.NewEncoder(w).Encode(map[string]any{"ok": false, "description": "Bad Request: message is not modified"})
+			return
+		}
+		b.markups[id] = r.Form.Get("reply_markup")
+		reply(map[string]any{"message_id": id, "text": text})
 	case "editMessageText":
 		id, _ := strconv.Atoi(r.Form.Get("message_id"))
 		b.texts[id] = r.Form.Get("text")

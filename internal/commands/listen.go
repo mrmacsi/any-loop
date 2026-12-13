@@ -117,11 +117,21 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 	var waitingAt time.Time
 	for {
 		stampListener(c.A, role)
-		if presence != nil && time.Since(presenceAt) >= listener.PresenceEvery {
-			if err := presence.Update(context.Background(), false); err != nil {
+		// The devices message also carries machine-to-machine messages
+		// (listener/relay.go): refresh it every minute, and at once when
+		// machine:send queued one or a delivery changed this line.
+		rt := c.A.Layout.RuntimeDir()
+		if presence != nil && (time.Since(presenceAt) >= listener.PresenceEvery || listener.RelayChangedSince(rt, presenceAt)) {
+			presence.Out, presence.Got = listener.RelayLine(rt)
+			devs, err := presence.Sync(context.Background(), false)
+			changed := err == nil && l.DeliverRelays(context.Background(), devs)
+			presenceAt = time.Now()
+			if err != nil {
 				logf("Devices message: " + err.Error())
 			}
-			presenceAt = time.Now()
+			if changed {
+				presenceAt = time.Time{} // write the new receipts right away
+			}
 		}
 		if written := l.PollOnce(context.Background()); written > 0 {
 			logf("Wrote " + strconv.Itoa(written) + " message(s) into user_communications.")
