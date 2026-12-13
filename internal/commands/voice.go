@@ -99,6 +99,8 @@ func (c VoiceSetup) Run(in cli.Input, o cli.IO) int {
 			cmd.Stdout, cmd.Stderr = o.Stdout, o.Stdout
 			if err := cmd.Run(); err != nil {
 				todo = append(todo, "Homebrew failed; run it yourself: brew install "+strings.Join(pkgs, " "))
+			} else {
+				recordBrew(c.A, pkgs) // tether uninstall removes them again
 			}
 		}
 	case "windows":

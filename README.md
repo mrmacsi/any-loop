@@ -197,32 +197,24 @@ only runs when you type it.
 
 From the project root:
 
-0. If you turned on autostart: `tether autostart off`.
+```
+tether uninstall
+```
 
-1. Stop the listener so no file is in use (if you started the admin page,
-   close it too: Ctrl+C in its window, or end its `tether` process):
+It lists what it will remove and asks you to type `yes` (`--yes` skips the
+question). Then it removes everything tether put on this computer:
 
-   ```
-   tether stop
-   ```
+- stops the listener and the mouse mover, and turns autostart off
+- removes the Stop hook from `.claude/settings.local.json`
+- uninstalls the voice tools that `tether voice` installed itself
+- removes the `tether` command (and, on Windows, its PATH entry)
+- deletes the tether folder (program, messages, tasks, logs, voice model)
+- deletes `.env` when it holds only tether settings (`--keep-env` keeps it)
 
-2. Delete the tether folder. It holds the program, the docs and everything
-   tether stored (messages, tasks, logs):
-
-   ```
-   Remove-Item -Recurse -Force tether   # Windows
-   rm -rf tether                        # macOS / Linux
-   ```
-
-3. Delete `.env` too if only tether used it (`Remove-Item .env` /
-   `rm .env`). Your project's code is never touched.
-
-4. Once no project uses tether any more, remove the `tether` command too:
-   Windows `Remove-Item -Recurse $env:LOCALAPPDATA\tether` (the leftover
-   PATH entry is harmless), macOS/Linux `rm ~/.local/bin/tether`.
-
-5. Optional: in Telegram, message `@BotFather`, send `/deletebot` and pick the
-   bot, if you no longer need it.
+Your project's own files are never touched. Anything it did not install
+(for example an ffmpeg you installed yourself) is kept and named at the end
+with the command to remove it. Optional: in Telegram, message `@BotFather`,
+send `/deletebot` and pick the bot, if you no longer need it.
 
 ### Only you can give orders (owner lock)
 
@@ -344,6 +336,7 @@ tether inbox                 # unread messages [--json|--all|--peek]
 tether tasks | add | done    # task queue: show, add, complete
 tether message "text"        # talk to the agent from the terminal
 tether purge                 # delete the bot's recent chat messages
+tether uninstall             # remove tether and everything it installed
 ```
 
 For agents: `tether poll` waits for the next message,

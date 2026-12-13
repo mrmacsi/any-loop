@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'install.ps1', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'internal/commands/uninstall.go', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -127,3 +127,35 @@ jobs:
           if ($procs.Count -lt 2) { throw 'expected the watchdog and its listener child' }
           if ($windows.Count -gt 0) { throw 'a background tether process opened a window' }
           Write-Host "no windows OK"
+      - name: uninstall leaves nothing behind
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'tether.zip'
+          $proj = Join-Path $env:RUNNER_TEMP 'unproj'
+          New-Item -ItemType Directory -Force -Path (Join-Path $proj 'src') | Out-Null
+          Set-Content (Join-Path $proj 'src\app.txt') 'keep me'
+          Push-Location $proj
+          $env:TETHER_INSTALL_URL = $zip
+          Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1" | Invoke-Expression
+          Set-Content .env "TELEGRAM_BOT_TOKEN=1:ci-fake`nTELEGRAM_CHAT_ID=1`nTETHER_AWAKE=0"
+          tether start | Out-Null
+          tether autostart on | Out-Null
+          tether hook on | Out-Null
+          Start-Sleep -Seconds 5
+          tether uninstall --yes
+          Pop-Location
+          Start-Sleep -Seconds 10
+          $left = @()
+          if (Test-Path (Join-Path $proj 'tether')) { $left += 'tether folder' }
+          if (Test-Path (Join-Path $proj '.env')) { $left += '.env' }
+          if (Test-Path (Join-Path $proj '.claude')) { $left += '.claude' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'tether')) { $left += 'LOCALAPPDATA\tether' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -split ';' | Where-Object { $_ -like '*\tether\bin' }) { $left += 'PATH entry' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.PSObject.Properties | Where-Object { $_.Name -like 'tether-*' }) { $left += 'Run key' }
+          if (Get-CimInstance Win32_Process -Filter "Name='tether.exe'" | Where-Object { $_.CommandLine -like "*unproj*" }) { $left += 'running tether' }
+          if (-not (Test-Path (Join-Path $proj 'src\app.txt'))) { $left += 'PROJECT FILE DELETED' }
+          Get-ChildItem -Force $proj | ForEach-Object { Write-Host "left in project: $($_.Name)" }
+          if ($left) { throw "left behind: $($left -join ', ')" }
+          Write-Host "uninstall OK: nothing left"

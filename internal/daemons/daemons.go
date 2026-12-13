@@ -294,9 +294,18 @@ func (d Daemons) StopInContainer(coachOnly bool) bool {
 	return code == 0
 }
 
+// SpawnIn is SpawnOnHost with the working folder set to dir.
+func SpawnIn(dir, exe string, args []string, logFile string) error {
+	return spawn(dir, exe, args, logFile, nil)
+}
+
 // SpawnOnHost starts exe with args detached from this process and the
 // agent's terminal, appending its output to logFile.
 func SpawnOnHost(exe string, args []string, logFile string, env map[string]string) error {
+	return spawn("", exe, args, logFile, env)
+}
+
+func spawn(dir, exe string, args []string, logFile string, env map[string]string) error {
 	if err := os.MkdirAll(filepath.Dir(logFile), 0o775); err != nil {
 		return err
 	}
@@ -306,6 +315,7 @@ func SpawnOnHost(exe string, args []string, logFile string, env map[string]strin
 	}
 	defer out.Close()
 	cmd := exec.Command(exe, args...)
+	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = out, out
 	cmd.Env = os.Environ()
 	for k, v := range env {

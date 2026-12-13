@@ -68,11 +68,11 @@ try {
     Write-Host ''
     & $exe version
     if ($updated) {
-        Write-Host "Updated. Start the listener again: tether system:start"
+        Write-Host "Updated. Start the listener again: tether start"
     } else {
         Write-Host "Installed into .\$dir. Next:"
         Write-Host "  1. Create .env here in the project root with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (template: $dir\.env.example)"
-        Write-Host "  2. tether system:start"
+        Write-Host "  2. tether start"
         Write-Host "  3. Tell your agent: Read $dir/docs/boot.coder.md and do exactly what it says."
     }
     Write-Host "From now on just type tether in this folder (e.g. tether update). New terminals pick it up automatically."

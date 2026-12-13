@@ -50,6 +50,7 @@ func All(a *app.App) []cli.Command {
 		HookStop{a},
 		HookInstall{a},
 		MachineSend{a},
+		SystemUninstall{a},
 	}
 	cmds = append(cmds, TaskCommands(a)...)
 	return append(cmds, SupCommands(a)...)
@@ -270,6 +271,7 @@ func Short() (map[string]string, map[string]string) {
 		{"hook", "hook:install", "Stop hook that keeps the agent waiting: on | off | status"},
 		{"admin", "admin:serve", "local admin page"},
 		{"purge", "system:purge", "delete recent chat messages"},
+		{"uninstall", "system:uninstall", "remove tether and everything it installed"},
 		{"listen", "system:listen", "run the listener in this terminal"},
 		{"relay", "system:relay", "pass a message to the other agent window"},
 		{"poll", "poll:run", "wait for the next message (agents)"},

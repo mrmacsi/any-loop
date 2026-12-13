@@ -85,11 +85,11 @@ fi
 echo
 "$DIR/tether" version
 if [ "$UPDATED" = 1 ]; then
-  echo "Updated. Start the listener again: tether system:start"
+  echo "Updated. Start the listener again: tether start"
 else
   echo "Installed into ./$DIR. Next:"
   echo "  1. Create .env here in the project root with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (template: $DIR/.env.example)"
-  echo "  2. tether system:start"
+  echo "  2. tether start"
   echo "  3. Tell your agent: Read $DIR/docs/boot.coder.md and do exactly what it says."
 fi
 echo "From now on just type tether in this folder (e.g. tether update)."
