@@ -287,11 +287,18 @@ func removeUserPath(dir string) bool {
 }
 
 // deleteLater removes dirs from a hidden, detached helper once this process
-// (and the launcher that started it) have exited.
+// (and the launcher that started it) have exited. PowerShell with an encoded
+// script avoids cmd's quoting rules; it retries while files are still in use.
 func deleteLater(dirs []string) error {
-	cmdline := "ping -n 4 127.0.0.1 >nul"
-	for _, d := range dirs {
-		cmdline += ` & rmdir /s /q "` + d + `"`
+	quoted := make([]string, len(dirs))
+	for i, d := range dirs {
+		quoted[i] = "'" + strings.ReplaceAll(d, "'", "''") + "'"
 	}
-	return daemons.SpawnIn(os.TempDir(), "cmd", []string{"/c", cmdline}, filepath.Join(os.TempDir(), "tether-uninstall.log"))
+	script := "Start-Sleep -Seconds 3; foreach ($d in @(" + strings.Join(quoted, ",") + ")) { " +
+		"for ($i = 0; $i -lt 30 -and (Test-Path -LiteralPath $d); $i++) { " +
+		"Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue; " +
+		"if (Test-Path -LiteralPath $d) { Start-Sleep -Seconds 1 } } }"
+	return daemons.SpawnIn(os.TempDir(), "powershell",
+		[]string{"-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", daemons.EncodePowerShell(script)},
+		filepath.Join(os.TempDir(), "tether-uninstall.log"))
 }

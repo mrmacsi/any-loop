@@ -144,7 +144,8 @@ jobs:
           Start-Sleep -Seconds 5
           tether uninstall --yes
           Pop-Location
-          Start-Sleep -Seconds 10
+          for ($i = 0; $i -lt 40 -and ((Test-Path (Join-Path $proj 'tether')) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'tether'))); $i++) { Start-Sleep -Seconds 1 }
+          Get-Content (Join-Path $env:TEMP 'tether-uninstall.log') -ErrorAction SilentlyContinue
           $left = @()
           if (Test-Path (Join-Path $proj 'tether')) { $left += 'tether folder' }
           if (Test-Path (Join-Path $proj '.env')) { $left += '.env' }
