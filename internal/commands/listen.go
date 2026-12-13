@@ -4,15 +4,19 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/channel"
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/listener"
+	"github.com/mrmacsi/any-loop/internal/notifier"
 	"github.com/mrmacsi/any-loop/internal/poll"
 )
 
@@ -49,6 +53,13 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 	logger := c.A.Log
 	logger.Echo = o.Stdout
 	logf := func(m string) { logger.Log(m) }
+
+	if !once && !c.A.Env.Bool(listener.ChildEnv) && watchdogEnabled(c.A) {
+		if exe, err := os.Executable(); err == nil {
+			return c.watch(exe, role, creds, logf)
+		}
+		logf("Watchdog off: cannot find this program's path.")
+	}
 
 	path := c.A.Store.Path
 	if created, _ := channel.Ensure(path); created {
@@ -130,4 +141,52 @@ func stampListener(a *app.App, role string) {
 	file := filepath.Join(a.Layout.RuntimeDir(), "listener-"+role+".alive")
 	os.MkdirAll(filepath.Dir(file), 0o775)
 	os.WriteFile(file, []byte(strconv.FormatInt(time.Now().Unix(), 10)), 0o644)
+}
+
+// watchdogEnabled is false only with TETHER_WATCHDOG=0.
+func watchdogEnabled(a *app.App) bool {
+	v, ok := a.Env.Get("TETHER_WATCHDOG")
+	return !ok || strings.TrimSpace(v) != "0"
+}
+
+// watch runs the listener as a child process and restarts it whenever it
+// exits on its own, telling the owner on Telegram.
+func (c SystemListen) watch(exe, role string, creds app.Credentials, logf func(string)) int {
+	args := os.Args[1:]
+	done := make(chan struct{})
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	go func() { <-sigs; close(done) }()
+
+	sender := notifier.Sender{Client: c.A.Telegram(creds.Token), ChatID: creds.ChatID}
+	w := listener.Watchdog{
+		Spawn: func() *exec.Cmd {
+			cmd := exec.Command(exe, args...)
+			cmd.Env = append(os.Environ(), listener.ChildEnv+"=1", "TETHER_NO_LAUNCHER=1")
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, os.Stdout, os.Stderr
+			return cmd
+		},
+		StopFile: listener.StopFileFor(c.A.Layout.RuntimeDir(), role),
+		Notify: func(m string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			if ok, _, err := sender.SendTextChunks(ctx, m); err != nil || !ok {
+				logf("Watchdog: could not send the alert.")
+			}
+		},
+		Log:  logf,
+		Done: done,
+		Sleep: func(d time.Duration) bool {
+			select {
+			case <-done:
+				return false
+			case <-time.After(d):
+				return true
+			}
+		},
+		Now:     time.Now,
+		Backoff: listener.DefaultBackoff,
+	}
+	w.Run()
+	return cli.OK
 }

@@ -377,6 +377,11 @@ func (c SystemStop) Run(in cli.Input, o cli.IO) int {
 // stopDaemons stops the container and host daemons and reports what is left.
 func stopDaemons(a *app.App, coachOnly bool, o *cli.IO) ([]int, []int) {
 	d := daemonsFor(a)
+	// Tell the watchdogs this stop is on purpose, so they stay down.
+	listener.MarkStopped(a.Layout.RuntimeDir(), "coach")
+	if !coachOnly {
+		listener.MarkStopped(a.Layout.RuntimeDir(), "coder")
+	}
 	if d.ContainerRunning() {
 		ok := d.StopInContainer(coachOnly)
 		if o != nil {

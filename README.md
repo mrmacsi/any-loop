@@ -222,6 +222,14 @@ id. If `TELEGRAM_CHAT_ID` is a group (a negative id), set
 in the group can give orders. `tether system:doctor` shows whether the lock
 is on.
 
+### The listener restarts itself (watchdog)
+
+If the listener crashes or its process gets killed, it starts again by
+itself within seconds and tells you on Telegram. If it keeps crashing, you
+get one more message after 5 crashes in a row, and it keeps retrying every
+minute. `tether system:stop` stops it for good (until `system:start`). Turn
+the watchdog off with `TETHER_WATCHDOG=0` in `.env`.
+
 ### One bot per running computer/project
 
 Telegram lets only one listener read a bot at a time. If tether runs on two
@@ -373,6 +381,7 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_GRACE_SECONDS`, `TETHER_REMIND_SECONDS`, `TETHER_REPORT_SECONDS` | Supervisor timings (30 / 1800 / 300) |
 | `TETHER_PROJECT_RULES` | Your project's rules file the agents follow (default `AGENTS.md`) |
 | `TETHER_ROOT`, `TETHER_DIR`, `TETHER_CHANNEL_FILE` | Override the project root, the state folder, the channel file |
+| `TETHER_WATCHDOG` | `0` = do not restart the listener after a crash (default on) |
 | `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |
 | `TETHER_AWAKE_INTERVAL` | Time between mouse moves, e.g. `30s`, `2m` (default `1m`) |
 | `TETHER_AWAKE_CLICK` | `1` = also click, only on empty desktop (default off) |
