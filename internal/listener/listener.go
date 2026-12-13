@@ -42,6 +42,9 @@ type Listener struct {
 	// messages tagged @<Machine> are taken. "" takes every message.
 	Machine string
 	HoldFor time.Duration // machine mode: how long updates stay unconfirmed
+	// Owners are the Telegram user ids allowed to give orders (see Owners).
+	// nil turns the owner lock off.
+	Owners map[string]bool
 }
 
 type msg = map[string]any
@@ -95,6 +98,10 @@ func (l Listener) PollOnce(ctx context.Context) int {
 		}
 
 		if pa, ok := update["poll_answer"].(map[string]any); ok {
+			if voter, _ := pa["user"].(map[string]any); !l.allowed(voter) {
+				l.Log(fmt.Sprintf("Ignored poll vote from %s (update %d).", describeUser(voter), updateID))
+				continue
+			}
 			if l.Role != "coach" && l.handlePollAnswer(pa) {
 				written++
 			}
@@ -103,7 +110,18 @@ func (l Listener) PollOnce(ctx context.Context) int {
 
 		message, _ := update["message"].(map[string]any)
 		chat, _ := message["chat"].(map[string]any)
+		from, _ := message["from"].(map[string]any)
 		if strOf(chat["id"]) != l.ChatID {
+			// Someone else writing to the bot in their own chat.
+			if from != nil && l.Owners != nil && !l.allowed(from) {
+				raw, _ := textOf(message)
+				l.stranger(ctx, updateID, from, raw)
+			}
+			continue
+		}
+		if !l.allowed(from) {
+			raw, _ := textOf(message)
+			l.stranger(ctx, updateID, from, raw)
 			continue
 		}
 		if strOf(chat["type"]) != "private" {

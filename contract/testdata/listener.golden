@@ -239,6 +239,7 @@ $ tether system:listen --once
 exit=0
 --- stdout
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
@@ -246,6 +247,7 @@ exit=0
 [<TS>] Transcription empty/failed for voice update 508.
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
 [<TS>] Wrote 9 message(s) into user_communications.
 --- telegram
 -> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="1" timeout="30"
@@ -259,6 +261,7 @@ exit=0
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Queued work"
 -> getFile [coder-token] file_id="doc1"
 -> download files/doc1.jpg
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Blocked a message from someone who isn't you: Eve (id 7). They got no reply and nothing was run.\nTheir message: \"let me in\""
 --- tether.json
 {
   "agent_reasoning": [],
@@ -366,6 +369,7 @@ exit=0
 }
 --- logs/listen.log
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
@@ -373,6 +377,7 @@ exit=0
 [<TS>] Transcription empty/failed for voice update 508.
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
 [<TS>] Wrote 9 message(s) into user_communications.
 --- runtime/checklist_state.json
 {
@@ -424,14 +429,15 @@ exit=0
   }
 }
 --- runtime/telegram_offset.txt
-512
+513
 
 $ tether system:listen --once
 exit=0
 --- stdout
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 --- telegram
--> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="513" timeout="30"
+-> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="514" timeout="30"
 --- tether.json
 {
   "agent_reasoning": [],
@@ -539,6 +545,7 @@ exit=0
 }
 --- logs/listen.log
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
@@ -546,8 +553,10 @@ exit=0
 [<TS>] Transcription empty/failed for voice update 508.
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
 [<TS>] Wrote 9 message(s) into user_communications.
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 --- runtime/checklist_state.json
 {
   "chat_id": "42",
@@ -598,7 +607,7 @@ exit=0
   }
 }
 --- runtime/telegram_offset.txt
-512
+513
 
 $ tether inbox:read
 exit=0
@@ -654,6 +663,7 @@ pollans-poll-101-1	Qq1: b  (right)
 }
 --- logs/listen.log
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
@@ -661,8 +671,10 @@ pollans-poll-101-1	Qq1: b  (right)
 [<TS>] Transcription empty/failed for voice update 508.
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
+[<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
 [<TS>] Wrote 9 message(s) into user_communications.
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
+[<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 --- runtime/checklist_state.json
 {
   "chat_id": "42",
@@ -713,5 +725,5 @@ pollans-poll-101-1	Qq1: b  (right)
   }
 }
 --- runtime/telegram_offset.txt
-512
+513
 

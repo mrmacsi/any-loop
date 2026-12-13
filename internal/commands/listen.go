@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -66,6 +67,13 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		Log:         logf,
 		Env:         c.A.Env.Get,
 		Machine:     c.A.Machine(),
+	}
+	ownerEnv, _ := c.A.Env.Get("TELEGRAM_OWNER_ID")
+	l.Owners = listener.Owners(ownerEnv, creds.ChatID)
+	if l.Owners == nil {
+		logf("Owner lock OFF: group chat without TELEGRAM_OWNER_ID, so anyone in the group can give orders.")
+	} else {
+		logf(fmt.Sprintf("Owner lock on: only %d Telegram account(s) can give orders.", len(l.Owners)))
 	}
 	if l.Machine != "" {
 		if v, _ := c.A.Env.Get("TETHER_MACHINE_HOLD"); v != "" {

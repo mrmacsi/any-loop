@@ -209,6 +209,19 @@ From the project root:
 5. Optional: in Telegram, message `@BotFather`, send `/deletebot` and pick the
    bot, if you no longer need it.
 
+### Only you can give orders (owner lock)
+
+The listener takes orders only from your own Telegram account. Anyone else
+who finds the bot and writes to it gets no reply at all, nothing runs, and
+you get one alert naming them (at most once every 6 hours per person). Poll
+votes from anyone else are ignored too.
+
+In a private chat with the bot this is automatic: the chat id is your user
+id. If `TELEGRAM_CHAT_ID` is a group (a negative id), set
+`TELEGRAM_OWNER_ID` to your own user id (several ids: comma list), or anyone
+in the group can give orders. `tether system:doctor` shows whether the lock
+is on.
+
 ### One bot per running computer/project
 
 Telegram lets only one listener read a bot at a time. If tether runs on two
@@ -352,6 +365,7 @@ reply to the coach go to the coach, everything else to the coder.
 | Key | What |
 |---|---|
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Coder bot and chat (required) |
+| `TELEGRAM_OWNER_ID` | Telegram user id(s) allowed to give orders; only needed for a group chat |
 | `TELEGRAM_SUPERVISOR_BOT_TOKEN`, `TELEGRAM_SUPERVISOR_HANDLE` | Optional supervisor bot |
 | `TELEGRAM_COACH_BOT_TOKEN`, `TELEGRAM_COACH_CHAT_ID`, `TELEGRAM_COACH_HANDLE` | Optional coach bot |
 | `TETHER_ROLE` | This window's role: `coder` (default), `supervisor`, `coach` |

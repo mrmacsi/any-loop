@@ -68,6 +68,7 @@ type fakeBot struct {
 	mu      sync.Mutex
 	updates []map[string]any
 	sent    []string
+	chats   []string // chat_id of each sent message
 }
 
 func (b *fakeBot) add(id int, text, replied string) {
@@ -97,6 +98,7 @@ func (b *fakeBot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]any{"ok": true, "result": keep})
 	case strings.HasSuffix(r.URL.Path, "/sendMessage"):
 		b.sent = append(b.sent, r.Form.Get("text"))
+		b.chats = append(b.chats, r.Form.Get("chat_id"))
 		json.NewEncoder(w).Encode(map[string]any{"ok": true, "result": map[string]any{"message_id": 99}})
 	default:
 		json.NewEncoder(w).Encode(map[string]any{"ok": true})

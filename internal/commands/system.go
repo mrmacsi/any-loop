@@ -543,6 +543,14 @@ func (c SystemDoctor) Run(in cli.Input, o cli.IO) int {
 	} else {
 		o.Line("[-- ] Coach listener (not running / not configured)")
 	}
+	if creds, err := c.A.Credentials("coder"); err == nil {
+		ownerEnv, _ := c.A.Env.Get("TELEGRAM_OWNER_ID")
+		if owners := listener.Owners(ownerEnv, creds.ChatID); owners != nil {
+			o.Line("[OK ] Owner lock (only your Telegram account can give orders)")
+		} else {
+			o.Line("[!! ] Owner lock OFF (group chat: set TELEGRAM_OWNER_ID=<your user id> in .env)")
+		}
+	}
 	if len(d.Awakes()) > 0 {
 		o.Line("[OK ] Awake (mouse mover)")
 	} else {
