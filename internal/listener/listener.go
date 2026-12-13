@@ -45,6 +45,8 @@ type Listener struct {
 	// Owners are the Telegram user ids allowed to give orders (see Owners).
 	// nil turns the owner lock off.
 	Owners map[string]bool
+	// StatusCard builds the @status reply; nil leaves @status to the agent.
+	StatusCard func() string
 }
 
 type msg = map[string]any
@@ -198,6 +200,13 @@ func (l Listener) PollOnce(ctx context.Context) int {
 			continue
 		}
 
+		if l.Role != "coach" && l.StatusCard != nil && IsStatusCard(text) {
+			sender := notifier.Sender{Client: l.Client, ChatID: l.ChatID}
+			ok, _, err := sender.SendTextChunks(ctx, l.StatusCard())
+			l.Log(fmt.Sprintf("Answered @status (update %d): sent=%v.", updateID, err == nil && ok))
+			continue
+		}
+
 		if l.Role != "coach" {
 			if scope := StatusCommand(text); scope != "" {
 				sender := notifier.Sender{Client: l.Client, ChatID: l.ChatID}
@@ -252,6 +261,11 @@ func NextOffset(stored int, updates []any) int {
 	}
 	return best
 }
+
+var statusCard = regexp.MustCompile(`(?i)^@status[\s?!.]*$`)
+
+// IsStatusCard reports whether text is the @status command.
+func IsStatusCard(text string) bool { return statusCard.MatchString(strings.TrimSpace(text)) }
 
 var statusCommand = regexp.MustCompile(`(?i)^@(tasks|pending|completed)[\s?!.]*$`)
 

@@ -141,3 +141,23 @@ func TestOwnerLockIgnoresStrangerPollVote(t *testing.T) {
 		t.Fatalf("unread = %q", got)
 	}
 }
+
+func TestStatusCardCommand(t *testing.T) {
+	bot := &fakeBot{}
+	l, unread := ownerListener(t, bot, "111", "")
+	calls := 0
+	l.StatusCard = func() string { calls++; return "Status of test" }
+	bot.addFrom(1, 111, "private", 111, "@status")
+	bot.addFrom(2, 111, "private", 111, "@Status?")
+	bot.addFrom(3, 111, "private", 111, "what is the @status of x") // a sentence, not the command
+	l.PollOnce(context.Background())
+	if calls != 2 || len(bot.sent) != 2 || bot.sent[0] != "Status of test" {
+		t.Fatalf("calls=%d sent=%q", calls, bot.sent)
+	}
+	if got := unread(); strings.Join(got, "|") != "what is the @status of x" {
+		t.Errorf("unread = %q: only the sentence goes to the agent", got)
+	}
+	if _, route := Route("@status", "", "alpha"); route != RouteAll {
+		t.Errorf("@status should reach every machine, got %s", route)
+	}
+}

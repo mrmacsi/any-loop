@@ -18,6 +18,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/listener"
 	"github.com/mrmacsi/any-loop/internal/notifier"
 	"github.com/mrmacsi/any-loop/internal/poll"
+	"github.com/mrmacsi/any-loop/internal/status"
 )
 
 // SystemListen is system:listen, the Telegram listener daemon.
@@ -78,6 +79,10 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		Log:         logf,
 		Env:         c.A.Env.Get,
 		Machine:     c.A.Machine(),
+	}
+	startedAt := time.Now()
+	l.StatusCard = func() string {
+		return statusCard(c.A, "up "+status.Duration(time.Since(startedAt)))
 	}
 	ownerEnv, _ := c.A.Env.Get("TELEGRAM_OWNER_ID")
 	l.Owners = listener.Owners(ownerEnv, creds.ChatID)

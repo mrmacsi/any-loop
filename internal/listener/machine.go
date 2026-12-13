@@ -33,7 +33,7 @@ const (
 var (
 	anyTag   = regexp.MustCompile(`(?:^|\s)@([A-Za-z0-9_-]+)\b[:,]?`)
 	replyTag = regexp.MustCompile(`^\[([A-Za-z0-9_-]+)\] `)
-	allTags  = map[string]bool{"tasks": true, "pending": true, "completed": true, "close": true, "supervisor": true}
+	allTags  = map[string]bool{"status": true, "tasks": true, "pending": true, "completed": true, "close": true, "supervisor": true}
 )
 
 // Route decides who a message is for. text is the message text or caption,

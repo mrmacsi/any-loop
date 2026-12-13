@@ -315,6 +315,7 @@ tether system:start | system:stop | system:doctor | system:preflight
 tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
 tether update [--check]                      # update in place to the latest release
 tether autostart [on|off]                    # start listener + mouse mover at login
+tether status                                # one-screen status (same as @status)
 tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
 tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
 tether poll:run | poll:once                  # the agent's wait loop
@@ -326,7 +327,9 @@ tether system:purge                          # delete the bot's recent chat mess
 
 Status commands: send just `@tasks`, `@pending` or `@completed` to the bot and
 the listener answers right away with one message per task, even while the agent
-is busy.
+is busy. Send `@status` for one card with the listener, mouse mover, agent
+(last poll), current and last task, battery, free disk, git state and
+autostart; `tether status` shows the same card in the terminal.
 
 Images: send a photo and the listener saves it to `tether/inbox/` and tells the
 agent where. The agent sends screenshots with `notify:send --photo=PATH

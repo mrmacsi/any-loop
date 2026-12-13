@@ -33,6 +33,8 @@ func main() {
 			os.Args[1] = "system:update"
 		case "autostart":
 			os.Args[1] = "system:autostart"
+		case "status":
+			os.Args[1] = "system:status"
 		}
 	}
 	a := app.New(codeDir())
