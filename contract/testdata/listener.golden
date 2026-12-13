@@ -243,12 +243,11 @@ exit=0
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
-[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
-[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Transcription failed for voice update 508: missing ffmpeg, whisper.cpp (whisper-cli), a speech model
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
 [<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
-[<TS>] Wrote 9 message(s) into user_communications.
+[<TS>] Wrote 10 message(s) into user_communications.
 --- telegram
 -> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\",\"callback_query\"]" offset="1" timeout="30"
 -> getFile [coder-token] file_id="big"
@@ -257,6 +256,7 @@ exit=0
 -> download files/old.jpg
 -> getFile [coder-token] file_id="v1"
 -> download files/v1.oga
+-> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="I got your voice note but can't turn it into text on this computer yet (missing ffmpeg, whisper.cpp (whisper-cli), a speech model). I passed the audio file to the agent. To fix it, run: <CLI> voice:setup"
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="Tasks report — 1 in queue, 0 completed today."
 -> sendMessage [coder-token] chat_id="42" disable_web_page_preview="true" text="⬜ Queued work"
 -> getFile [coder-token] file_id="doc1"
@@ -345,6 +345,13 @@ exit=0
     },
     {
       "author": "human",
+      "id": "508",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[voice note: <CODE>/inbox/508.oga, not transcribed]"
+    },
+    {
+      "author": "human",
       "id": "509",
       "read": false,
       "received_at": "<TS>",
@@ -373,12 +380,11 @@ exit=0
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
-[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
-[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Transcription failed for voice update 508: missing ffmpeg, whisper.cpp (whisper-cli), a speech model
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
 [<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
-[<TS>] Wrote 9 message(s) into user_communications.
+[<TS>] Wrote 10 message(s) into user_communications.
 --- runtime/checklist_state.json
 {
   "chat_id": "42",
@@ -521,6 +527,13 @@ exit=0
     },
     {
       "author": "human",
+      "id": "508",
+      "read": false,
+      "received_at": "<TS>",
+      "text": "[voice note: <CODE>/inbox/508.oga, not transcribed]"
+    },
+    {
+      "author": "human",
       "id": "509",
       "read": false,
       "received_at": "<TS>",
@@ -549,12 +562,11 @@ exit=0
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
-[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
-[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Transcription failed for voice update 508: missing ffmpeg, whisper.cpp (whisper-cli), a speech model
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
 [<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
-[<TS>] Wrote 9 message(s) into user_communications.
+[<TS>] Wrote 10 message(s) into user_communications.
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
 [<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 --- runtime/checklist_state.json
@@ -618,11 +630,12 @@ pollans-poll-101-1	Qq1: b  (right)
 505	look [image: <CODE>/inbox/505.jpg]	[image: <CODE>/inbox/505.jpg]
 506	about that (in reply to: "earlier text")
 507	[image] (in reply to: "[image]") [image: <CODE>/inbox/507.jpg]	[image: <CODE>/inbox/507.jpg]
+508	[voice note: <CODE>/inbox/508.oga, not transcribed]
 509	group message
 511	hello
 512	[image] [image: <CODE>/inbox/512.png]	[image: <CODE>/inbox/512.png]
 
-(auto-marked read: 500, pollans-poll-101-1, 504, 505, 506, 507, 509, 511, 512)
+(auto-marked read: 500, pollans-poll-101-1, 504, 505, 506, 507, 508, 509, 511, 512)
 --- tether.json
 {
   "agent_reasoning": [],
@@ -667,12 +680,11 @@ pollans-poll-101-1	Qq1: b  (right)
 [<TS>] Downloaded image for update 505 -> <ROOT>/state/inbox/505.jpg
 [<TS>] Downloaded image for update 507 -> <ROOT>/state/inbox/507.jpg
 [<TS>] Downloaded voice for update 508 -> <ROOT>/state/inbox/508.oga
-[<TS>] whisper.cpp not installed (bin=/nonexistent/whisper-cli, model=/opt/whisper-models/ggml-small.bin); cannot transcribe.
-[<TS>] Transcription empty/failed for voice update 508.
+[<TS>] Transcription failed for voice update 508: missing ffmpeg, whisper.cpp (whisper-cli), a speech model
 [<TS>] Answered @tasks command (update 510): 2 message(s).
 [<TS>] Downloaded image for update 512 -> <ROOT>/state/inbox/512.png
 [<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
-[<TS>] Wrote 9 message(s) into user_communications.
+[<TS>] Wrote 10 message(s) into user_communications.
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
 [<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 --- runtime/checklist_state.json

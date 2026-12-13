@@ -133,5 +133,7 @@ func withTelegram(env []string, url string) []string {
 		"TELEGRAM_SUPERVISOR_BOT_TOKEN=supervisor-token",
 		"TELEGRAM_CHAT_ID=42",
 		"TETHER_WHISPER_BIN=/nonexistent/whisper-cli",
+		"TETHER_WHISPER_MODEL=/nonexistent/ggml.bin",
+		"TETHER_FFMPEG_BIN=/nonexistent/ffmpeg",
 	)
 }

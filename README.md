@@ -316,6 +316,7 @@ tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
 tether update [--check]                      # update in place to the latest release
 tether autostart [on|off]                    # start listener + mouse mover at login
 tether status                                # one-screen status (same as @status)
+tether voice:setup [--check]                 # voice notes -> text on this computer
 tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
 tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
 tether poll:run | poll:once                  # the agent's wait loop
@@ -333,8 +334,23 @@ autostart; `tether status` shows the same card in the terminal.
 
 Images: send a photo and the listener saves it to `tether/inbox/` and tells the
 agent where. The agent sends screenshots with `notify:send --photo=PATH
---message="what it shows"`. Voice notes are transcribed when a local
-whisper.cpp and ffmpeg are installed (`TETHER_WHISPER_BIN`, `TETHER_WHISPER_MODEL`).
+--message="what it shows"`.
+
+Voice notes: send a voice message and the agent gets it as text. It is
+turned into text on your own computer (whisper.cpp), nothing is uploaded.
+Set it up once per computer:
+
+```
+tether voice:setup
+```
+
+It downloads the speech model (`--model=small` for better accuracy, about
+470 MB; default `base`, about 140 MB), installs whisper.cpp and ffmpeg with
+Homebrew on macOS, downloads whisper.cpp on Windows (ffmpeg there:
+`winget install --id Gyan.FFmpeg -e`), and ends with a test run. Until it is
+set up, a voice note still reaches the agent as an audio file and you get a
+message saying how to fix it. `tether voice:setup --check` shows what is
+there. Language is detected by itself (`TETHER_WHISPER_LANG=en` to fix it).
 
 Files: send any file (document, PDF, zip, video, up to Telegram's 20 MB for
 bots) and the listener saves it to `tether/inbox/` and gives the agent its
@@ -407,6 +423,8 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_GRACE_SECONDS`, `TETHER_REMIND_SECONDS`, `TETHER_REPORT_SECONDS` | Supervisor timings (30 / 1800 / 300) |
 | `TETHER_PROJECT_RULES` | Your project's rules file the agents follow (default `AGENTS.md`) |
 | `TETHER_ROOT`, `TETHER_DIR`, `TETHER_CHANNEL_FILE` | Override the project root, the state folder, the channel file |
+| `TETHER_WHISPER_LANG` | Voice note language, e.g. `en`, `tr` (default `auto`) |
+| `TETHER_WHISPER_BIN`, `TETHER_WHISPER_MODEL`, `TETHER_FFMPEG_BIN` | Use these programs/model for voice notes instead of looking for them |
 | `TETHER_BUTTONS` | `0` = ask questions as Telegram polls instead of answer buttons (default buttons) |
 | `TETHER_WATCHDOG` | `0` = do not restart the listener after a crash (default on) |
 | `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |

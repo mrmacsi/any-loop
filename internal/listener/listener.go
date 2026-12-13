@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -25,6 +24,7 @@ import (
 	"github.com/mrmacsi/any-loop/internal/questions"
 	"github.com/mrmacsi/any-loop/internal/tasks"
 	"github.com/mrmacsi/any-loop/internal/telegram"
+	"github.com/mrmacsi/any-loop/internal/voice"
 )
 
 // Listener reads one bot's updates for one chat.
@@ -190,12 +190,18 @@ func (l Listener) PollOnce(ctx context.Context) int {
 			audioSource, audioFromReply = reply, true
 		}
 		if hasAudio(audioSource) {
-			if transcript := l.extractVoice(ctx, updateID, audioSource); transcript != "" {
-				caption := ""
-				if hasText && text != "" && text != "[image]" {
-					caption = text + " — "
-				}
+			transcript, saved := l.extractVoice(ctx, updateID, audioSource)
+			caption := ""
+			if hasText && text != "" && text != "[image]" {
+				caption = text + " — "
+			}
+			switch {
+			case transcript != "":
 				text, hasText = "[voice] "+caption+transcript, true
+			case saved != "" && !audioFromReply:
+				// Not turned into text: the agent still gets the audio file.
+				text, hasText = "[voice note: "+saved+", not transcribed] "+strings.TrimSuffix(caption, " — "), true
+				text = strings.TrimSpace(text)
 			}
 		}
 
@@ -597,7 +603,7 @@ func hasAudio(m map[string]any) bool {
 
 // extractVoice downloads a voice note and transcribes it with a local
 // whisper.cpp; "" when unavailable or empty.
-func (l Listener) extractVoice(ctx context.Context, updateID int, message map[string]any) string {
+func (l Listener) extractVoice(ctx context.Context, updateID int, message map[string]any) (string, string) {
 	fileID, ext := "", "oga"
 	if v, ok := message["voice"].(map[string]any); ok && v["file_id"] != nil {
 		fileID = strOf(v["file_id"])
@@ -612,12 +618,12 @@ func (l Listener) extractVoice(ctx context.Context, updateID int, message map[st
 		fileID, ext = strOf(vn["file_id"]), "mp4"
 	}
 	if fileID == "" {
-		return ""
+		return "", ""
 	}
 	filePath, ok := l.Client.FilePath(ctx, fileID)
 	if !ok {
 		l.Log(fmt.Sprintf("getFile failed for voice update %d.", updateID))
-		return ""
+		return "", ""
 	}
 	if strings.Contains(filePath, ".") {
 		if e := strings.ToLower(strings.TrimPrefix(filepath.Ext(filePath), ".")); e != "" {
@@ -627,57 +633,60 @@ func (l Listener) extractVoice(ctx context.Context, updateID int, message map[st
 	dest := filepath.Join(l.Layout.InboxDir(), fmt.Sprintf("%d.%s", updateID, ext))
 	if err := l.Client.Download(ctx, filePath, dest); err != nil {
 		l.Log(fmt.Sprintf("Download failed for voice update %d.", updateID))
-		return ""
+		return "", ""
 	}
 	l.Log(fmt.Sprintf("Downloaded voice for update %d -> %s", updateID, dest))
-	transcript := l.transcribe(dest)
+	saved := l.Layout.Path("inbox/" + filepath.Base(dest))
+	transcript, err := l.transcribe(dest)
+	if err != nil {
+		l.Log(fmt.Sprintf("Transcription failed for voice update %d: %v", updateID, err))
+		l.voiceHint(ctx)
+		return "", saved
+	}
 	if transcript == "" {
-		l.Log(fmt.Sprintf("Transcription empty/failed for voice update %d.", updateID))
-		return ""
+		l.Log(fmt.Sprintf("Transcription empty for voice update %d.", updateID))
+		return "", saved
 	}
 	l.Log(fmt.Sprintf("Transcribed voice update %d (%d chars).", updateID, len([]rune(transcript))))
-	return transcript
+	return transcript, saved
+}
+
+// voiceHint tells the owner (at most every 6 hours) that voice notes cannot
+// be turned into text on this computer yet, and how to fix it.
+func (l Listener) voiceHint(ctx context.Context) {
+	path := filepath.Join(l.Layout.RuntimeDir(), "voice_hint.txt")
+	if info, err := os.Stat(path); err == nil && time.Since(info.ModTime()) < StrangerAlertEvery {
+		return
+	}
+	os.MkdirAll(filepath.Dir(path), 0o755)
+	os.WriteFile(path, []byte(time.Now().UTC().Format(time.RFC3339)), 0o644)
+	missing := voice.Find(l.Env, l.Layout.StateDir).Missing()
+	why := "it failed"
+	if len(missing) > 0 {
+		why = "missing " + strings.Join(missing, ", ")
+	}
+	l.say(ctx, "I got your voice note but can't turn it into text on this computer yet ("+why+"). I passed the audio file to the agent. To fix it, run: tether voice:setup")
 }
 
 var blankAudio = regexp.MustCompile(`(?i)^[\[(](blank_audio|silence)[\])]$`)
 
-func (l Listener) transcribe(path string) string {
+func (l Listener) transcribe(path string) (string, error) {
+	tools := voice.Find(l.Env, l.Layout.StateDir)
 	setting := func(key, def string) string {
-		if v, ok := l.Env(key); ok {
-			return v
+		if v, ok := l.Env(key); ok && strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
 		}
 		return def
 	}
-	bin := setting("TETHER_WHISPER_BIN", "/opt/whisper.cpp/build/bin/whisper-cli")
-	model := setting("TETHER_WHISPER_MODEL", "/opt/whisper-models/ggml-small.bin")
-	threads := setting("TETHER_WHISPER_THREADS", "4")
-	lang := setting("TETHER_WHISPER_LANG", "en")
-	if !isFile(bin) || !isFile(model) {
-		l.Log("whisper.cpp not installed (bin=" + bin + ", model=" + model + "); cannot transcribe.")
-		return ""
-	}
-	wav := strings.TrimSuffix(path, filepath.Ext(path)) + ".16k.wav"
-	if out, err := exec.Command("ffmpeg", "-nostdin", "-y", "-i", path, "-ar", "16000", "-ac", "1", "-f", "wav", wav).CombinedOutput(); err != nil || !isFile(wav) {
-		_ = out
-		l.Log("ffmpeg conversion failed for " + path)
-		return ""
-	}
-	defer os.Remove(wav)
-	n, _ := strconv.Atoi(threads)
-	out, err := exec.Command(bin, "-m", model, "-f", wav, "-t", strconv.Itoa(n), "-l", lang, "-nt", "-np").Output()
+	threads, _ := strconv.Atoi(setting("TETHER_WHISPER_THREADS", "4"))
+	text, err := tools.Transcribe(path, setting("TETHER_WHISPER_LANG", "auto"), threads)
 	if err != nil {
-		l.Log("whisper-cli failed.")
-		return ""
+		return "", err
 	}
-	var parts []string
-	for _, line := range strings.Split(string(out), "\n") {
-		parts = append(parts, strings.TrimSpace(line))
-	}
-	text := strings.TrimSpace(strings.Join(parts, " "))
 	if text == "" || blankAudio.MatchString(text) {
-		return ""
+		return "", nil
 	}
-	return text
+	return text, nil
 }
 
 // replyContext summarizes a quoted message (first 200 characters).

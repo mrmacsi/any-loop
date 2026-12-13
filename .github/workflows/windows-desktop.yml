@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -80,3 +80,27 @@ jobs:
           if ($run.PSObject.Properties | Where-Object { $_.Name -like 'tether-*' }) { throw 'Run value left behind' }
           Write-Host "autostart on/off OK"
           Pop-Location
+      - name: voice:setup downloads whisper.cpp and transcribes real speech
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress | Out-Null; Import-Module "$env:ChocolateyInstall\helpers\chocolateyProfile.psm1"; refreshenv }
+          $root = "$env:RUNNER_TEMP\vs"
+          go build -o "$root\tether\tether.exe" ./cmd/tether
+          Copy-Item -Recurse docs "$root\tether\docs"
+          Push-Location $root
+          & .\tether\tether.exe voice:setup --model=tiny.en
+          if ($LASTEXITCODE -ne 0) { throw "voice:setup failed" }
+          Get-ChildItem -Recurse "$root\tether\voice" | Select-Object FullName, Length | Format-Table -AutoSize
+          Pop-Location
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$env:RUNNER_TEMP\speech.wav")
+          $s.Speak("Please build the login page and run the tests.")
+          $s.Dispose()
+          $env:VOICE_REAL_FILE = "$env:RUNNER_TEMP\speech.wav"
+          $env:VOICE_REAL_STATE = "$root\tether"
+          $env:VOICE_REAL_WANT = "login page"
+          go test -count=1 -run TestRealTranscribe -v ./internal/voice
+          if ($LASTEXITCODE -ne 0) { throw "transcription test failed" }
