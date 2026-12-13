@@ -159,10 +159,16 @@ func (l Listener) PollOnce(ctx context.Context) int {
 				continue
 			}
 		}
+		if asked := FileCommand(textOrEmpty(message, route, l.Machine)); asked != "" && l.Role != "coach" {
+			l.sendProjectFile(ctx, updateID, asked)
+			continue
+		}
+
 		image := l.extractImage(ctx, updateID, message)
 		if image == "" && reply != nil {
 			image = l.extractImage(ctx, updateID, reply)
 		}
+		file := l.extractFile(ctx, updateID, message)
 
 		text, hasText := textOf(message)
 		if route == RouteMine && l.Machine != "" {
@@ -170,6 +176,13 @@ func (l Listener) PollOnce(ctx context.Context) int {
 		}
 		if image != "" && (!hasText || text == "") {
 			text, hasText = "[image]", true
+		}
+		if file != "" {
+			if !hasText || text == "" {
+				text, hasText = "[file: "+file+"]", true
+			} else {
+				text += " [file: " + file + "]"
+			}
 		}
 
 		audioSource, audioFromReply := message, false
@@ -751,4 +764,13 @@ func get(o *jsonx.Object, key string) any {
 func isFile(p string) bool {
 	st, err := os.Stat(p)
 	return err == nil && st.Mode().IsRegular()
+}
+
+// textOrEmpty is the message text with this machine's tag removed.
+func textOrEmpty(message map[string]any, route, machine string) string {
+	text, _ := textOf(message)
+	if route == RouteMine && machine != "" {
+		text = stripTag(text, machine)
+	}
+	return text
 }

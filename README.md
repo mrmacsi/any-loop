@@ -336,6 +336,13 @@ agent where. The agent sends screenshots with `notify:send --photo=PATH
 --message="what it shows"`. Voice notes are transcribed when a local
 whisper.cpp and ffmpeg are installed (`TETHER_WHISPER_BIN`, `TETHER_WHISPER_MODEL`).
 
+Files: send any file (document, PDF, zip, video, up to Telegram's 20 MB for
+bots) and the listener saves it to `tether/inbox/` and gives the agent its
+path. To get a project file back, send `@file <path or name>` (for example
+`@file README.md` or `@file docs/guide.md`): the listener sends it right away,
+even while the agent is busy. Only files inside the project folder are sent,
+up to 50 MB, and never secrets (`.env`, keys, certificates, `.git`).
+
 ## Admin page
 
 ```
