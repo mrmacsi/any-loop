@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -59,4 +59,24 @@ jobs:
           # Re-install while the launcher is on PATH: must not fail on the in-use exe.
           Set-Location $proj
           Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1" | Invoke-Expression
+          Pop-Location
+      - name: autostart on/off (registry Run key)
+        shell: pwsh
+        run: |
+          go build -o "$env:RUNNER_TEMP\as\tether\tether.exe" ./cmd/tether
+          Copy-Item -Recurse docs "$env:RUNNER_TEMP\as\tether\docs"
+          Push-Location "$env:RUNNER_TEMP\as"
+          & .\tether\tether.exe autostart on
+          if ($LASTEXITCODE -ne 0) { throw "autostart on failed" }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $hit = $run.PSObject.Properties | Where-Object { $_.Name -like 'tether-*' }
+          if (-not $hit) { throw 'no Run value written' }
+          Write-Host "Run value: $($hit.Name) = $($hit.Value)"
+          if ($hit.Value -notlike '*tether.exe" system:start') { throw "unexpected command: $($hit.Value)" }
+          $s = & .\tether\tether.exe autostart
+          if ($s -notlike 'Autostart: ON*') { throw "status: $s" }
+          & .\tether\tether.exe autostart off
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if ($run.PSObject.Properties | Where-Object { $_.Name -like 'tether-*' }) { throw 'Run value left behind' }
+          Write-Host "autostart on/off OK"
           Pop-Location

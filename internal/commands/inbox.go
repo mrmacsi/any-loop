@@ -44,6 +44,7 @@ func All(a *app.App) []cli.Command {
 		AwakeStop{a},
 		AwakeStatus{a},
 		SystemUpdate{a},
+		SystemAutostart{a},
 	}
 	cmds = append(cmds, TaskCommands(a)...)
 	return append(cmds, SupCommands(a)...)

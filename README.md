@@ -144,6 +144,19 @@ mouse to a random spot on the main screen and keeps the display and system
 awake. Turn it off with `TETHER_AWAKE=0` in `.env`; see
 [Mouse mover](#mouse-mover-awake).
 
+To have the listener and the mouse mover start by themselves after a reboot
+or login:
+
+```
+tether autostart on
+```
+
+It registers a login item for this project, with no admin rights needed: a
+LaunchAgent on macOS, the per-user Run registry key on Windows (a console
+window shows for a moment at sign-in), and an autostart entry on Linux. Check it with
+`tether autostart`; remove it with `tether autostart off`. The agent itself
+(Claude Code, Codex, Cursor) still needs step 6 after a reboot.
+
 ### 6. Start the agent
 
 Open Claude Code, Codex or Cursor **in the project root** and paste:
@@ -183,6 +196,8 @@ only runs when you type it.
 ### Uninstalling
 
 From the project root:
+
+0. If you turned on autostart: `tether autostart off`.
 
 1. Stop the listener so no file is in use (if you started the admin page,
    close it too: Ctrl+C in its window, or end its `tether` process):
@@ -299,6 +314,7 @@ limitations and the standalone program: [tools/awake/README.md](tools/awake/READ
 tether system:start | system:stop | system:doctor | system:preflight
 tether awake:status | awake:start | awake:stop | awake:run   # mouse mover
 tether update [--check]                      # update in place to the latest release
+tether autostart [on|off]                    # start listener + mouse mover at login
 tether inbox:read [--json|--all|--peek]      # unread messages (exit 2 = none)
 tether notify:send "text" [--photo=PATH|--document=PATH] [--role=supervisor]
 tether poll:run | poll:once                  # the agent's wait loop

@@ -27,8 +27,13 @@ func main() {
 		fmt.Println("tether " + version)
 		return
 	}
-	if len(os.Args) > 1 && os.Args[1] == "update" {
-		os.Args[1] = "system:update"
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "update":
+			os.Args[1] = "system:update"
+		case "autostart":
+			os.Args[1] = "system:autostart"
+		}
 	}
 	a := app.New(codeDir())
 	a.Version = version

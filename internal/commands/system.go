@@ -561,6 +561,11 @@ func (c SystemDoctor) Run(in cli.Input, o cli.IO) int {
 	} else {
 		o.Line("[-- ] Awake (mouse mover not running; start: " + c.A.Layout.CLI() + " awake:start)")
 	}
+	if autostartEntry(c.A).Enabled() {
+		o.Line("[OK ] Autostart at login")
+	} else {
+		o.Line("[-- ] Autostart at login off (turn on: tether autostart on)")
+	}
 	bot := "[" + mark(botOK) + "] Coder bot reachable"
 	if botName != "" {
 		bot += " (@" + botName + ")"
