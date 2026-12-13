@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -69,6 +70,7 @@ type fakeBot struct {
 	updates []map[string]any
 	sent    []string
 	chats   []string // chat_id of each sent message
+	calls   []string // other methods: "method k=v k=v" (sorted keys)
 }
 
 func (b *fakeBot) add(id int, text, replied string) {
@@ -101,6 +103,17 @@ func (b *fakeBot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.chats = append(b.chats, r.Form.Get("chat_id"))
 		json.NewEncoder(w).Encode(map[string]any{"ok": true, "result": map[string]any{"message_id": 99}})
 	default:
+		method := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		var keys []string
+		for k := range r.Form {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		line := method
+		for _, k := range keys {
+			line += " " + k + "=" + r.Form.Get(k)
+		}
+		b.calls = append(b.calls, line)
 		json.NewEncoder(w).Encode(map[string]any{"ok": true})
 	}
 }

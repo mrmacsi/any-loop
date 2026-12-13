@@ -298,7 +298,7 @@ the main screen (within 5 px).
 **Stopping tether:** `system:stop` in a terminal asks `Stop the mouse mover
 (awake) too? [Y/n]`. `--awake=stop` or `--awake=keep` answers in advance;
 without a terminal (an agent running it) it is left running. When you end
-the loop with `@close`, the agent asks you in a Telegram poll first.
+the loop with `@close`, the agent asks you first (tap a button).
 
 **macOS:** allow the app that runs tether (Terminal, iTerm, Claude, Cursor)
 under System Settings > Privacy & Security > **Accessibility**. Without it
@@ -400,6 +400,7 @@ reply to the coach go to the coach, everything else to the coder.
 | `TETHER_GRACE_SECONDS`, `TETHER_REMIND_SECONDS`, `TETHER_REPORT_SECONDS` | Supervisor timings (30 / 1800 / 300) |
 | `TETHER_PROJECT_RULES` | Your project's rules file the agents follow (default `AGENTS.md`) |
 | `TETHER_ROOT`, `TETHER_DIR`, `TETHER_CHANNEL_FILE` | Override the project root, the state folder, the channel file |
+| `TETHER_BUTTONS` | `0` = ask questions as Telegram polls instead of answer buttons (default buttons) |
 | `TETHER_WATCHDOG` | `0` = do not restart the listener after a crash (default on) |
 | `TETHER_AWAKE` | `0` = do not start the mouse mover with `system:start` (default on) |
 | `TETHER_AWAKE_INTERVAL` | Time between mouse moves, e.g. `30s`, `2m` (default `1m`) |

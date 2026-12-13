@@ -5,6 +5,9 @@ package notifier
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
@@ -57,6 +60,9 @@ func SplitAt(text string, limit int) (string, string) {
 type Sender struct {
 	Client telegram.Client
 	ChatID string
+	// Buttons sends questions as a message with tap-to-answer buttons
+	// instead of a native poll.
+	Buttons bool
 }
 
 // SendTextChunks sends text as one or more messages within the text limit.
@@ -351,6 +357,16 @@ func (s Sender) SendQuestionPolls(ctx context.Context, doc *jsonx.Object, stateP
 			continue
 		}
 		text := strings.Trim(questions.Cast(get(obj, "question")), phpTrimSet)
+		if s.Buttons {
+			stateID, meta, ok := s.sendButtons(ctx, qid, text, opts)
+			if !ok {
+				continue
+			}
+			state.Set(stateID, meta.Set("dedup", dedup))
+			seen[dedup] = true
+			sent = append(sent, qid)
+			continue
+		}
 		pollQuestion := text
 		if len([]rune(text)) > 280 {
 			prefix := ""
@@ -433,7 +449,11 @@ func (s Sender) SendQuestionPolls(ctx context.Context, doc *jsonx.Object, stateP
 				break
 			}
 		}
-		hint := "You can tap a poll option, OR just reply by text.\n" +
+		tap := "tap a poll option"
+		if s.Buttons {
+			tap = "tap a button"
+		}
+		hint := "You can " + tap + ", OR just reply by text.\n" +
 			"Format: Q<number>: <letter>  (e.g. " + strings.Join(examples, ", ") + ").\n" +
 			"Answer several at once however you like - all on one line or on separate lines."
 		s.Client.Call(ctx, "sendMessage", url.Values{
@@ -475,3 +495,79 @@ func get(o *jsonx.Object, key string) any {
 func isString(v any) bool { _, ok := v.(string); return ok }
 
 func mustAtoi(s string) int { n, _ := strconv.Atoi(s); return n }
+
+// ButtonPrefix starts the callback data of an answer button:
+// "ans:<token>:<option index>".
+const ButtonPrefix = "ans:"
+
+// ButtonStateID is the poll_state key of a button question.
+func ButtonStateID(token string) string { return "btn-" + token }
+
+// ParseButton reads an answer button's callback data.
+func ParseButton(data string) (token string, idx int, ok bool) {
+	rest, found := strings.CutPrefix(data, ButtonPrefix)
+	if !found {
+		return "", 0, false
+	}
+	token, num, found := strings.Cut(rest, ":")
+	n, err := strconv.Atoi(num)
+	if !found || token == "" || err != nil || n < 0 {
+		return "", 0, false
+	}
+	return token, n, true
+}
+
+// QuestionText is how a button question reads in the chat.
+func QuestionText(qid, text string) string {
+	if qid == "" {
+		return text
+	}
+	return "Q" + qid + ". " + text
+}
+
+// sendButtons sends one question with an answer button per option and
+// returns its poll_state entry (without dedup).
+func (s Sender) sendButtons(ctx context.Context, qid, text string, opts []Option) (string, *jsonx.Object, bool) {
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		return "", nil, false
+	}
+	token := hex.EncodeToString(b)
+	var rows [][]map[string]string
+	keys, labels := []any{}, []any{}
+	for i, o := range opts {
+		keys = append(keys, o.Key)
+		labels = append(labels, o.Label)
+		rows = append(rows, []map[string]string{{
+			"text":          truncate(o.Key+") "+o.Label, 64),
+			"callback_data": ButtonPrefix + token + ":" + strconv.Itoa(i),
+		}})
+	}
+	markup, _ := json.Marshal(map[string]any{"inline_keyboard": rows})
+	body := QuestionText(qid, text)
+	resp, err := s.Client.Call(ctx, "sendMessage", url.Values{
+		"chat_id":                  {s.ChatID},
+		"text":                     {truncate(body, 4000)},
+		"reply_markup":             {string(markup)},
+		"disable_web_page_preview": {"true"},
+	}, 20*time.Second)
+	if err != nil || !resp.OK {
+		return "", nil, false
+	}
+	messageID := 0
+	if res, ok := resp.Result().(map[string]any); ok {
+		if n, ok := res["message_id"].(float64); ok {
+			messageID = int(n)
+		}
+	}
+	return ButtonStateID(token), jsonx.NewObject().
+		Set("kind", "buttons").
+		Set("question_id", qid).
+		Set("text", truncate(body, 4000)).
+		Set("keys", keys).
+		Set("labels", labels).
+		Set("chat_id", s.ChatID).
+		Set("message_id", messageID).
+		Set("created_at", channel.Timestamp(channel.Now())).
+		Set("answered", false), true
+}

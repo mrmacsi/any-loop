@@ -250,7 +250,7 @@ exit=0
 [<TS>] Blocked message from Eve (id 7) (update 513): "let me in"
 [<TS>] Wrote 9 message(s) into user_communications.
 --- telegram
--> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="1" timeout="30"
+-> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\",\"callback_query\"]" offset="1" timeout="30"
 -> getFile [coder-token] file_id="big"
 -> download files/big.jpg
 -> getFile [coder-token] file_id="old"
@@ -437,7 +437,7 @@ exit=0
 [<TS>] Listening for Telegram messages (chat 42, role coder). Channel: <ROOT>/state/tether.json
 [<TS>] Owner lock on: only 1 Telegram account(s) can give orders.
 --- telegram
--> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\"]" offset="514" timeout="30"
+-> getUpdates [coder-token] allowed_updates="[\"message\",\"poll_answer\",\"callback_query\"]" offset="514" timeout="30"
 --- tether.json
 {
   "agent_reasoning": [],

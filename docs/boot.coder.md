@@ -155,7 +155,7 @@ The human may also inject messages from the terminal via
 `tether/tether human:message "..."` — these arrive exactly like Telegram
 messages.
 
-Question shape (`asked_at`, `options` for Telegram polls, supervisor answers):
+Question shape (`asked_at`, `options` for tap-to-answer buttons, supervisor answers):
 see "Field rules" in `coder-polling.md`.
 
 ## Output and channel rule (human directive 101610573/101610574)

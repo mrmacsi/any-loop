@@ -385,6 +385,9 @@ func isolatedEnv(root, state string) []string {
 		"TETHER_ROOT=" + root,
 		"TETHER_DIR=" + state,
 		"TETHER_NO_TELEGRAM=1",
+		// The recorded flows use native polls: answer buttons carry random
+		// tokens, so they are covered by unit tests instead.
+		"TETHER_BUTTONS=0",
 		"TETHER_STOP_SCRIPT=" + filepath.Join(root, "stop.sh"),
 		// The binary is built into a temp dir; its code folder (docs, inbox
 		// paths) is this repo, as in a real install.

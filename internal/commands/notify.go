@@ -32,7 +32,7 @@ func (c NotifySend) Run(in cli.Input, o cli.IO) int {
 		return cli.Error
 	}
 	ctx := context.Background()
-	sender := notifier.Sender{Client: c.A.Telegram(creds.Token), ChatID: creds.ChatID}
+	sender := notifier.Sender{Client: c.A.Telegram(creds.Token), ChatID: creds.ChatID, Buttons: creds.Role != "coach" && buttonsEnabled(c.A)}
 	pollState := filepath.Join(c.A.Layout.RuntimeDir(), "poll_state.json")
 
 	message := strings.Join(in.Positionals(), " ")
@@ -120,4 +120,11 @@ func (c NotifySend) sendFile(ctx context.Context, o cli.IO, sender notifier.Send
 	}
 	o.Line(done)
 	return cli.OK
+}
+
+// buttonsEnabled: questions get tap-to-answer buttons unless TETHER_BUTTONS=0
+// (then native polls, as before).
+func buttonsEnabled(a *app.App) bool {
+	v, ok := a.Env.Get("TETHER_BUTTONS")
+	return !ok || strings.TrimSpace(v) != "0"
 }

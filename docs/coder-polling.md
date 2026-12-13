@@ -33,7 +33,7 @@ Field rules:
 - `questions_for_user`: write `{id, question, recommendation, asked_at}`
   (+ optional `task_id` to link a task). Any question with 2+ choices MUST put
   them in `options` (e.g. `["a) code fix", "b) docs only"]`) — notify:send then
-  emits a real interactive Telegram poll the human can answer with one tap.
+  sends the question with one answer button per option (a poll with TETHER_BUTTONS=0); the human answers with one tap.
   NEVER inline `a)/b)/c)` choices into the `question` text: that sends a plain
   text message, no poll, and the human has to type an answer. Keep the
   `question` text itself short (the poll question caps at 300 chars). Stamp
@@ -294,7 +294,7 @@ Typical tools: `browser_navigate`, `browser_snapshot`,
   nobody reads it.
 - Extremely concise; arrays max 3-5 items; bullets over prose.
 - Telegram questions: multiple-choice ALWAYS goes in the question's `options`
-  array (becomes an interactive Telegram poll, one tap to answer). Lettered
+  array (becomes tap-to-answer buttons in Telegram). Lettered
   `a)`/`b)`/`c)` labels so a typed single letter also works. Never bake the
   choices into the `question` text.
 - After every notify containing a question, verify the Telegram message shows a

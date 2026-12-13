@@ -65,7 +65,7 @@ func (l Listener) PollOnce(ctx context.Context) int {
 	resp, err := l.Client.Call(ctx, "getUpdates", url.Values{
 		"offset":          {strconv.Itoa(offset + 1)},
 		"timeout":         {wait},
-		"allowed_updates": {`["message","poll_answer"]`},
+		"allowed_updates": {`["message","poll_answer","callback_query"]`},
 	}, limit)
 	if err != nil {
 		l.Log("Poll failed: " + err.Error())
@@ -97,6 +97,13 @@ func (l Listener) PollOnce(ctx context.Context) int {
 				continue // handled (or skipped) on an earlier read
 			}
 			seen[updateID] = time.Now().Unix()
+		}
+
+		if cq, ok := update["callback_query"].(map[string]any); ok {
+			if l.Role != "coach" && l.handleButton(ctx, updateID, cq) {
+				written++
+			}
+			continue
 		}
 
 		if pa, ok := update["poll_answer"].(map[string]any); ok {
@@ -355,16 +362,23 @@ func (l Listener) handlePollAnswer(pa map[string]any) bool {
 	if pollID == "" || len(options) == 0 {
 		return false // vote retracted
 	}
+	_, ok := l.recordAnswer(pollID, intOf(options[0]), fmt.Sprintf("pollans-%s-%d", pollID, intOf(options[0])))
+	return ok
+}
+
+// recordAnswer turns option idx of a sent question (poll or buttons, by its
+// poll_state key) into "Q<id>: <key>  (<label>)", marks it answered and
+// removes the question. It returns the answer text.
+func (l Listener) recordAnswer(stateID string, idx int, msgID string) (string, bool) {
 	statePath := filepath.Join(l.Layout.RuntimeDir(), "poll_state.json")
 	state := notifier.LoadPollState(statePath)
-	meta := state.Object(pollID)
+	meta := state.Object(stateID)
 	if meta == nil {
-		return false
+		return "", false
 	}
-	idx := intOf(options[0])
 	keys, labels := meta.Array("keys"), meta.Array("labels")
 	if idx < 0 || idx >= len(keys) {
-		return false
+		return "", false
 	}
 	key := questions.Cast(keys[idx])
 	label := ""
@@ -380,7 +394,7 @@ func (l Listener) handlePollAnswer(pa map[string]any) bool {
 	if label != "" {
 		text += "  (" + label + ")"
 	}
-	err := l.Store.AppendMessage(fmt.Sprintf("pollans-%s-%d", pollID, idx), text, "", "human")
+	err := l.Store.AppendMessage(msgID, text, "", "human")
 
 	meta.Set("answered", true).Set("answer_key", key)
 	if b, e := jsonx.Pretty(state); e == nil {
@@ -389,7 +403,65 @@ func (l Listener) handlePollAnswer(pa map[string]any) bool {
 	if err == nil && qid != "" {
 		l.removeQuestion(qid)
 	}
-	return err == nil
+	answer := key
+	if label != "" {
+		answer += ") " + label
+	}
+	return answer, err == nil
+}
+
+// handleButton answers a tap on a question button: the owner's answer is
+// recorded once, the tap is acknowledged, and the buttons are replaced by
+// the answer. Taps on other machines' buttons are left to those machines.
+func (l Listener) handleButton(ctx context.Context, updateID int, cq map[string]any) bool {
+	cqID := strOf(cq["id"])
+	ack := func(text string) {
+		v := url.Values{"callback_query_id": {cqID}}
+		if text != "" {
+			v.Set("text", text)
+		}
+		l.Client.Call(ctx, "answerCallbackQuery", v, 15*time.Second)
+	}
+	from, _ := cq["from"].(map[string]any)
+	if !l.allowed(from) {
+		l.Log(fmt.Sprintf("Ignored button tap from %s (update %d).", describeUser(from), updateID))
+		ack("")
+		return false
+	}
+	token, idx, ok := notifier.ParseButton(strOf(cq["data"]))
+	if !ok {
+		ack("")
+		return false
+	}
+	stateID := notifier.ButtonStateID(token)
+	meta := notifier.LoadPollState(filepath.Join(l.Layout.RuntimeDir(), "poll_state.json")).Object(stateID)
+	if meta == nil {
+		if l.Machine == "" {
+			ack("This question is no longer open.")
+		}
+		return false // another machine's question (it answers the tap)
+	}
+	if meta.Bool("answered") {
+		ack("Already answered: " + meta.String("answer_key"))
+		return false
+	}
+	answer, ok := l.recordAnswer(stateID, idx, fmt.Sprintf("btnans-%s-%d", token, idx))
+	if !ok {
+		ack("Could not record that answer.")
+		return false
+	}
+	ack("Got it: " + answer)
+	if msg, _ := cq["message"].(map[string]any); msg != nil {
+		chat, _ := msg["chat"].(map[string]any)
+		l.Client.Call(ctx, "editMessageText", url.Values{
+			"chat_id":                  {strOf(chat["id"])},
+			"message_id":               {strOf(msg["message_id"])},
+			"text":                     {meta.String("text") + "\n\nAnswered: " + answer},
+			"disable_web_page_preview": {"true"},
+		}, 15*time.Second)
+	}
+	l.Log(fmt.Sprintf("Button answer (update %d): %s", updateID, answer))
+	return true
 }
 
 // removeQuestion drops the first question with id qid (normalizing the list).

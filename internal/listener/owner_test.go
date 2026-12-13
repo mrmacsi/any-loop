@@ -2,6 +2,11 @@ package listener
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strconv"
+
+	"github.com/mrmacsi/any-loop/internal/jsonx"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -159,5 +164,52 @@ func TestStatusCardCommand(t *testing.T) {
 	}
 	if _, route := Route("@status", "", "alpha"); route != RouteAll {
 		t.Errorf("@status should reach every machine, got %s", route)
+	}
+}
+
+func TestButtonAnswer(t *testing.T) {
+	bot := &fakeBot{}
+	l, unread := ownerListener(t, bot, "111", "")
+	statePath := filepath.Join(l.Layout.RuntimeDir(), "poll_state.json")
+	os.MkdirAll(filepath.Dir(statePath), 0o755)
+	os.WriteFile(statePath, []byte(`{"btn-abc123":{"kind":"buttons","question_id":"q7","text":"Q7. Left or right?","keys":["a","b"],"labels":["left","right"],"answered":false}}`), 0o644)
+	// The question is open in the channel; the answer must remove it.
+	if err := l.Store.Mutate(func(d *jsonx.Object) error {
+		d.Set("questions_for_user", []any{jsonx.NewObject().Set("id", "q7").Set("question", "Left or right?")})
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	tap := func(id, from int, data string) {
+		bot.mu.Lock()
+		bot.updates = append(bot.updates, map[string]any{"update_id": id, "callback_query": map[string]any{
+			"id": "cb" + strconv.Itoa(id), "from": map[string]any{"id": from}, "data": data,
+			"message": map[string]any{"message_id": 55, "chat": map[string]any{"id": 111}},
+		}})
+		bot.mu.Unlock()
+	}
+	tap(1, 999, "ans:abc123:0") // a stranger's tap
+	tap(2, 111, "ans:abc123:1") // the owner picks b
+	tap(3, 111, "ans:abc123:0") // a second tap: already answered
+	if n := l.PollOnce(context.Background()); n != 1 {
+		t.Fatalf("PollOnce wrote %d, want 1", n)
+	}
+	if got := unread(); strings.Join(got, "|") != "Qq7: b  (right)" {
+		t.Errorf("unread = %q", got)
+	}
+	doc, _ := l.Store.Read()
+	if qs := doc.Array("questions_for_user"); len(qs) != 0 {
+		t.Errorf("question still open: %v", qs)
+	}
+	calls := strings.Join(bot.calls, "\n")
+	for _, want := range []string{
+		"answerCallbackQuery callback_query_id=cb1\n",                 // stranger: silent ack
+		"answerCallbackQuery callback_query_id=cb2 text=Got it: b) right", // owner
+		"editMessageText chat_id=111 disable_web_page_preview=true message_id=55 text=Q7. Left or right?\n\nAnswered: b) right",
+		"answerCallbackQuery callback_query_id=cb3 text=Already answered: b",
+	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("missing call %q in:\n%s", want, calls)
+		}
 	}
 }
