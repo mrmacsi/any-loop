@@ -27,7 +27,7 @@ jobs:
           cd cmd/tether
           go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 \
             --product-version "$ver" --file-version "$ver" \
-            --file-description "tether" --product-name "tether" \
+            --file-description "tether - helper for coding agents" --product-name "tether" \
             --original-filename tether.exe
       - name: Build and package
         run: |
