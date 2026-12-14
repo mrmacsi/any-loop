@@ -17,7 +17,18 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: awake on an empty desktop (move + click)
+      - name: Microsoft Defender scan of the release build
+        shell: pwsh
+        run: |
+          Push-Location cmd/tether
+          go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --product-version 0.0.0 --file-version 0.0.0 --file-description "tether - Telegram bridge for coding agents" --product-name "tether (any-loop)" --copyright "github.com/mrmacsi/any-loop" --original-filename tether.exe --icon '""'
+          Pop-Location
+          New-Item -ItemType Directory -Force scan | Out-Null
+          go build -trimpath -ldflags "-X main.version=v0.0.0-ci" -o scan\tether.exe ./cmd/tether
+          Remove-Item cmd/tether/*.syso
+          (Get-Item scan\tether.exe).VersionInfo | Format-List FileDescription, ProductName, FileVersion
+          ./tools/defender-scan.ps1 scan
+
         shell: pwsh
         run: |
           go build -o awake.exe ./tools/awake
