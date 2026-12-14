@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'internal/commands/uninstall.go', 'internal/commands/uninstall_windows.go', 'internal/status/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'internal/commands/uninstall.go', 'internal/commands/uninstall_windows.go', 'internal/status/**', 'tools/defender-scan.ps1', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -28,7 +28,7 @@ jobs:
           Remove-Item cmd/tether/*.syso
           (Get-Item scan\tether.exe).VersionInfo | Format-List FileDescription, ProductName, FileVersion
           ./tools/defender-scan.ps1 scan
-
+      - name: awake on an empty desktop (move + click)
         shell: pwsh
         run: |
           go build -o awake.exe ./tools/awake
