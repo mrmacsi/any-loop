@@ -21,12 +21,15 @@ jobs:
         shell: pwsh
         run: |
           Push-Location cmd/tether
-          go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --product-version 0.0.0 --file-version 0.0.0 --file-description "tether - Telegram bridge for coding agents" --product-name "tether (any-loop)" --copyright "github.com/mrmacsi/any-loop" --original-filename tether.exe --icon '""'
+          go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --product-version 0.0.0 --file-version 0.0.0 --file-description "tether - Telegram bridge for coding agents" --product-name "tether (any-loop)" --copyright "github.com/mrmacsi/any-loop" --original-filename tether.exe
+          if ($LASTEXITCODE) { throw "go-winres failed" }
           Pop-Location
           New-Item -ItemType Directory -Force scan | Out-Null
           go build -trimpath -ldflags "-X main.version=v0.0.0-ci" -o scan\tether.exe ./cmd/tether
           Remove-Item cmd/tether/*.syso
-          (Get-Item scan\tether.exe).VersionInfo | Format-List FileDescription, ProductName, FileVersion
+          $info = (Get-Item scan\tether.exe).VersionInfo
+          $info | Format-List FileDescription, ProductName, FileVersion
+          if ($info.FileDescription -notlike 'tether*') { throw 'file details missing' }
           ./tools/defender-scan.ps1 scan
       - name: awake on an empty desktop (move + click)
         shell: pwsh

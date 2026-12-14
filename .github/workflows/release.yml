@@ -1,6 +1,7 @@
 name: release
 
-# Push a tag like v1.0.0 to build tether for every OS and publish a release.
+# Push a tag like v1.0.0 to build tether for every OS, scan the Windows build
+# with Microsoft Defender, and publish a release.
 on:
   push:
     tags: ['v*']
@@ -9,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     # macOS runner: the Mac builds need cgo (the mouse mover uses Apple's
     # CoreGraphics); Linux and Windows are cross-compiled without cgo.
     runs-on: macos-latest
@@ -19,6 +20,16 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./...
+      - name: Windows file details (name, description, version)
+        run: |
+          set -eu
+          ver="${GITHUB_REF_NAME#v}"
+          cd cmd/tether
+          go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 \
+            --product-version "$ver" --file-version "$ver" \
+            --file-description "tether - Telegram bridge for coding agents" \
+            --product-name "tether (any-loop)" --copyright "github.com/mrmacsi/any-loop" \
+            --original-filename tether.exe
       - name: Build and package
         run: |
           set -eu
@@ -29,8 +40,11 @@ jobs:
             mkdir -p "$stage"
             bin=tether; [ "$os" = windows ] && bin=tether.exe
             cgo=0; [ "$os" = darwin ] && cgo=1
+            # Windows keeps its symbol tables: stripped Go programs look
+            # more like packed malware to virus scanners.
+            strip="-s -w"; [ "$os" = windows ] && strip=""
             CGO_ENABLED=$cgo GOOS="$os" GOARCH="$arch" go build -trimpath \
-              -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o "$stage/$bin" ./cmd/tether
+              -ldflags "$strip -X main.version=${GITHUB_REF_NAME}" -o "$stage/$bin" ./cmd/tether
             cp -R docs "$stage/docs"
             cp README.md .env.example "$stage/"
             printf '*\n' > "$stage/.gitignore"
@@ -41,9 +55,42 @@ jobs:
             fi
           done
           (cd dist && shasum -a 256 * > checksums.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  defender:
+    # A Windows build that Microsoft Defender flags is never published.
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Scan the Windows builds
+        shell: pwsh
+        run: |
+          foreach ($arch in 'amd64', 'arm64') {
+            Expand-Archive "dist\tether_windows_$arch.zip" -DestinationPath "scan\$arch"
+          }
+          (Get-Item scan\amd64\tether\tether.exe).VersionInfo | Format-List FileDescription, ProductName, FileVersion
+          ./tools/defender-scan.ps1 scan
+
+  publish:
+    needs: [build, defender]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         # A re-pushed tag replaces the files of the release that already exists.
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
