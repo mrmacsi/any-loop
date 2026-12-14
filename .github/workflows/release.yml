@@ -27,8 +27,7 @@ jobs:
           cd cmd/tether
           go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 \
             --product-version "$ver" --file-version "$ver" \
-            --file-description "tether - Telegram bridge for coding agents" \
-            --product-name "tether (any-loop)" --copyright "github.com/mrmacsi/any-loop" \
+            --file-description "tether" --product-name "tether" \
             --original-filename tether.exe
       - name: Build and package
         run: |
