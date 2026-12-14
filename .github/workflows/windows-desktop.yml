@@ -67,6 +67,8 @@ jobs:
           Copy-Item -Recurse docs "$env:RUNNER_TEMP\as\tether\docs"
           Push-Location "$env:RUNNER_TEMP\as"
           & .\tether\tether.exe autostart on
+          if ($LASTEXITCODE -eq 0) { throw "autostart on must ask for --yes on Windows" }
+          & .\tether\tether.exe autostart on --yes
           if ($LASTEXITCODE -ne 0) { throw "autostart on failed" }
           $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
           $hit = $run.PSObject.Properties | Where-Object { $_.Name -like 'tether-*' }
@@ -139,7 +141,7 @@ jobs:
           Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1" | Invoke-Expression
           Set-Content .env "TELEGRAM_BOT_TOKEN=1:ci-fake`nTELEGRAM_CHAT_ID=1`nTETHER_AWAKE=0"
           tether start | Out-Null
-          tether autostart on | Out-Null
+          tether autostart on --yes | Out-Null
           tether hook on | Out-Null
           Start-Sleep -Seconds 5
           $card = tether status

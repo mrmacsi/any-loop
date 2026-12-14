@@ -46,6 +46,13 @@ func (c SystemAutostart) Run(in cli.Input, o cli.IO) int {
 	}
 	switch action {
 	case "on", "enable":
+		if e.GOOS == "windows" && !in.Has("yes") {
+			o.Line("Warning: Microsoft Defender may treat this as malware and quarantine tether.exe.")
+			o.Line("A program that takes commands over the internet (Telegram) and adds itself to")
+			o.Line("sign-in looks like a remote-access trojan to it, and tether is not code-signed.")
+			o.Line("If you still want it: tether autostart on --yes")
+			return cli.Error
+		}
 		if err := e.Enable(); err != nil {
 			o.Error("Autostart: could not turn it on: " + err.Error())
 			return cli.Error

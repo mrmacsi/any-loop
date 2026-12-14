@@ -268,6 +268,14 @@ each other (Telegram `409` errors) and messages arrive late.
   `cd` to the folder that holds `tether\` and `.env` (or any folder inside it).
 - **`TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID missing`**: `.env` is not in the
   project root, or the names are misspelled.
+- **Windows Defender quarantined `tether.exe`** ("Suspicious Behavior",
+  "executes commands from an attacker"): tether takes commands over
+  Telegram, and with autostart on it also starts itself at sign-in, which is
+  how remote-access malware behaves; tether is not code-signed. Install it
+  again (the install command above), start it with `tether start`, and leave
+  autostart off on Windows (`tether autostart on` asks for `--yes` there).
+  You can report the file as a false positive at
+  https://www.microsoft.com/wdsi/filesubmission ("Incorrectly detected").
 - **Messages arrive late, `409` in `tether/logs/listen.log`**: another
   computer or project is reading the same bot (see above).
 
