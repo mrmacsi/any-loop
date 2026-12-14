@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -31,18 +32,29 @@ var rows = []string{
 }
 
 func fake(os string, calls *[]string) Daemons {
-	return Daemons{
+	d := Daemons{
 		CodeDir: map[string]string{"windows": `c:\P\tether`}[os] + map[bool]string{true: "", false: "/p/tether"}[os == "windows"],
 		OS:      os,
 		Self:    -1,
 		Run: func(cmd string) (int, []string) {
 			*calls = append(*calls, cmd)
-			if strings.HasPrefix(cmd, "ps ") || strings.HasPrefix(cmd, "powershell") {
+			if strings.HasPrefix(cmd, "ps ") {
 				return 0, rows
 			}
 			return 0, nil
 		},
 	}
+	if os == "windows" {
+		d.List = func() map[int]string {
+			*calls = append(*calls, "list")
+			return ParseProcessLines(rows)
+		}
+		d.Kill = func(pid int) bool {
+			*calls = append(*calls, "kill "+strconv.Itoa(pid))
+			return true
+		}
+	}
+	return d
 }
 
 func keys(m map[int]string) []int {
@@ -74,11 +86,11 @@ func TestWindowsMatchingAndStop(t *testing.T) {
 	if got := keys(d.HostDaemons()); !reflect.DeepEqual(got, []int{103, 109, 110, 115}) {
 		t.Errorf("windows daemons = %v", got)
 	}
-	if !strings.HasPrefix(calls[0], "powershell -NoProfile -NonInteractive -EncodedCommand ") {
-		t.Errorf("process scan = %q", calls[0])
+	if calls[0] != "list" {
+		t.Errorf("process scan = %q (native, no PowerShell)", calls[0])
 	}
 	calls = nil
-	if got := d.Stop(true); !reflect.DeepEqual(got, []int{110}) || len(calls) != 2 || !strings.HasPrefix(calls[1], "taskkill /PID 110 ") {
+	if got := d.Stop(true); !reflect.DeepEqual(got, []int{110}) || len(calls) != 2 || calls[1] != "kill 110" {
 		t.Errorf("coach stop = %v calls %q", got, calls)
 	}
 }
@@ -98,12 +110,6 @@ func TestContainer(t *testing.T) {
 	}
 	if (Daemons{}).ContainerRunning() {
 		t.Error("no container configured = not running")
-	}
-}
-
-func TestEncodePowerShell(t *testing.T) {
-	if got := EncodePowerShell("Hi"); got != "SABpAA==" {
-		t.Errorf("encode = %q", got)
 	}
 }
 

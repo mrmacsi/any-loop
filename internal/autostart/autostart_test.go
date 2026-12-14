@@ -108,32 +108,30 @@ func TestLinuxDesktopEntry(t *testing.T) {
 	}
 }
 
+type fakeRunKey map[string]string
+
+func (f fakeRunKey) Get(n string) (string, bool) { v, ok := f[n]; return v, ok }
+func (f fakeRunKey) Set(n, v string) error       { f[n] = v; return nil }
+func (f fakeRunKey) Delete(n string) error       { delete(f, n); return nil }
+
 func TestWindowsUsesRunKey(t *testing.T) {
 	e := entry(t, "windows")
-	var calls []string
-	registered := false
+	reg := fakeRunKey{}
+	e.Reg = reg
 	e.Run = func(name string, args ...string) (string, error) {
-		calls = append(calls, name+" "+strings.Join(args, " "))
-		switch args[0] {
-		case "add":
-			registered = true
-		case "delete":
-			registered = false
-		case "query":
-			if registered {
-				return e.ID() + "    REG_SZ    x", nil
-			}
-			return "", &exec.ExitError{}
-		}
+		t.Errorf("no programs may be started on Windows: %s %v", name, args)
 		return "", nil
 	}
 	if err := e.Enable(); err != nil || !e.Enabled() {
 		t.Fatalf("Enable: %v", err)
 	}
-	if !strings.Contains(calls[0], `/d "/work/my app/tether/tether" system:start /f`) || !strings.Contains(calls[0], `CurrentVersion\Run`) {
-		t.Errorf("reg add = %q", calls[0])
+	if v := reg[e.ID()]; v != `"/work/my app/tether/tether" system:start` {
+		t.Errorf("Run value = %q", v)
 	}
 	if err := e.Disable(); err != nil || e.Enabled() {
 		t.Fatalf("Disable: %v", err)
+	}
+	if len(reg) != 0 {
+		t.Errorf("left %v", reg)
 	}
 }

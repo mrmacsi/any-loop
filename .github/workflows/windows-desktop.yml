@@ -6,7 +6,7 @@ name: windows-desktop
 on:
   push:
     branches: [main]
-    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'internal/commands/uninstall.go', 'install.ps1', '.github/workflows/windows-desktop.yml']
+    paths: ['tools/**', 'internal/awake/**', 'cmd/tether/**', 'internal/autostart/**', 'internal/voice/**', 'internal/proc/**', 'internal/daemons/**', 'internal/commands/listen.go', 'internal/commands/uninstall.go', 'internal/commands/uninstall_windows.go', 'internal/status/**', 'install.ps1', '.github/workflows/windows-desktop.yml']
   workflow_dispatch:
 
 jobs:
@@ -142,6 +142,9 @@ jobs:
           tether autostart on | Out-Null
           tether hook on | Out-Null
           Start-Sleep -Seconds 5
+          $card = tether status
+          $card | Select-Object -First 12
+          tether stop | Out-Null
           tether uninstall --yes
           Pop-Location
           for ($i = 0; $i -lt 40 -and ((Test-Path (Join-Path $proj 'tether')) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'tether'))); $i++) { Start-Sleep -Seconds 1 }

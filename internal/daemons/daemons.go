@@ -5,7 +5,6 @@
 package daemons
 
 import (
-	"encoding/base64"
 	"fmt"
 	"os"
 	"os/exec"
@@ -15,7 +14,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf16"
 
 	"github.com/mrmacsi/any-loop/internal/proc"
 )
@@ -30,6 +28,9 @@ type Daemons struct {
 	OS        string // runtime.GOOS value ("windows", "darwin", "linux")
 	Run       Runner
 	Self      int // this process's pid, never matched
+	// List and Kill replace the Windows API calls (tests).
+	List func() map[int]string
+	Kill func(pid int) bool
 }
 
 // New is Daemons for codeDir on this machine.
@@ -172,13 +173,13 @@ func (d Daemons) entries() []string {
 
 // ProcessList is every host process as pid -> full command line.
 func (d Daemons) ProcessList() map[int]string {
-	var lines []string
-	if d.windows() {
-		_, lines = d.Run("powershell -NoProfile -NonInteractive -EncodedCommand " +
-			EncodePowerShell(`Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`))
-	} else {
-		_, lines = d.Run("ps -eo pid=,args= 2>/dev/null")
+	if d.List != nil {
+		return d.List()
 	}
+	if d.windows() {
+		return nativeList()
+	}
+	_, lines := d.Run("ps -eo pid=,args= 2>/dev/null")
 	return ParseProcessLines(lines)
 }
 
@@ -216,9 +217,11 @@ func (d Daemons) Stop(coachOnly bool) []int {
 }
 
 func (d Daemons) kill(pid int) bool {
+	if d.Kill != nil {
+		return d.Kill(pid)
+	}
 	if d.windows() {
-		code, _ := d.Run("taskkill /PID " + strconv.Itoa(pid) + " /T /F 2>NUL")
-		return code == 0
+		return nativeKill(pid)
 	}
 	if p, err := os.FindProcess(pid); err == nil {
 		return terminate(p) == nil
@@ -326,16 +329,6 @@ func spawn(dir, exe string, args []string, logFile string, env map[string]string
 		return err
 	}
 	return cmd.Process.Release()
-}
-
-// EncodePowerShell is the UTF-16LE base64 form -EncodedCommand expects.
-func EncodePowerShell(script string) string {
-	u := utf16.Encode([]rune(script))
-	b := make([]byte, len(u)*2)
-	for i, c := range u {
-		b[2*i], b[2*i+1] = byte(c), byte(c>>8)
-	}
-	return base64.StdEncoding.EncodeToString(b)
 }
 
 func (d Daemons) null() string {

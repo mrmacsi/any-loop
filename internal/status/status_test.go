@@ -23,11 +23,21 @@ func TestParsePmset(t *testing.T) {
 	}
 }
 
-func TestParseWindowsBattery(t *testing.T) {
-	cases := map[string]string{"95 2\r\n": "95%, on power", "40 1": "40%, discharging", "": "no battery (mains power)", "77 7": "77%, charging"}
-	for in, want := range cases {
-		if got := ParseWindowsBattery(in).String(); got != want {
-			t.Errorf("ParseWindowsBattery(%q) = %q, want %q", in, got, want)
+func TestWindowsPowerStatus(t *testing.T) {
+	cases := []struct {
+		ac, flag, pct byte
+		want          string
+	}{
+		{0, 0, 80, "80%, discharging"},
+		{1, 8, 50, "50%, charging"},
+		{1, 0, 100, "100%, charged"},
+		{1, 0, 90, "90%, on power"},
+		{1, 128, 255, "no battery (mains power)"},
+		{255, 255, 255, "no battery (mains power)"},
+	}
+	for _, c := range cases {
+		if got := WindowsPowerStatus(c.ac, c.flag, c.pct).String(); got != c.want {
+			t.Errorf("WindowsPowerStatus(%d,%d,%d) = %q, want %q", c.ac, c.flag, c.pct, got, c.want)
 		}
 	}
 }

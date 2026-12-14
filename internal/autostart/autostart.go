@@ -25,8 +25,24 @@ type Entry struct {
 	Log  string // where system:start's output goes
 	Home string // the user's home folder
 	Path string // PATH for the login item (macOS)
-	// Run runs a command and returns its combined output (reg, launchctl).
+	// Run runs a command and returns its combined output (launchctl).
 	Run func(name string, args ...string) (string, error)
+	// Reg is the Windows Run key; nil uses the registry itself (no reg.exe).
+	Reg RunKey
+}
+
+// RunKey reads and writes values of the per-user Run key (Windows).
+type RunKey interface {
+	Get(name string) (string, bool)
+	Set(name, value string) error
+	Delete(name string) error
+}
+
+func (e Entry) reg() RunKey {
+	if e.Reg != nil {
+		return e.Reg
+	}
+	return nativeRunKey{}
 }
 
 // ID names the login item: readable, and unique per project folder.
@@ -52,7 +68,8 @@ func (e Entry) File() string {
 	}
 }
 
-const runKey = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+// runKey is the per-user Run key, under HKEY_CURRENT_USER.
+const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 
 // Content is the login item file (macOS plist or Linux .desktop), or the
 // registry command line on Windows.
@@ -101,8 +118,8 @@ func (e Entry) Content() string {
 // Enabled reports whether the login item is registered.
 func (e Entry) Enabled() bool {
 	if e.GOOS == "windows" {
-		out, err := e.Run("reg", "query", runKey, "/v", e.ID())
-		return err == nil && strings.Contains(out, e.ID())
+		_, ok := e.reg().Get(e.ID())
+		return ok
 	}
 	_, err := os.Stat(e.File())
 	return err == nil
@@ -114,9 +131,8 @@ func (e Entry) Enable() error {
 		return errors.New("cannot find the tether program or the project folder")
 	}
 	if e.GOOS == "windows" {
-		out, err := e.Run("reg", "add", runKey, "/v", e.ID(), "/t", "REG_SZ", "/d", e.Content(), "/f")
-		if err != nil {
-			return fmt.Errorf("reg add failed: %v %s", err, strings.TrimSpace(out))
+		if err := e.reg().Set(e.ID(), e.Content()); err != nil {
+			return fmt.Errorf("could not add the sign-in entry: %v", err)
 		}
 		return nil
 	}
@@ -133,9 +149,8 @@ func (e Entry) Disable() error {
 		if !e.Enabled() {
 			return nil
 		}
-		out, err := e.Run("reg", "delete", runKey, "/v", e.ID(), "/f")
-		if err != nil {
-			return fmt.Errorf("reg delete failed: %v %s", err, strings.TrimSpace(out))
+		if err := e.reg().Delete(e.ID()); err != nil {
+			return fmt.Errorf("could not remove the sign-in entry: %v", err)
 		}
 		return nil
 	}

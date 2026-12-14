@@ -46,30 +46,23 @@ func ParsePmset(out string) Battery {
 	return Battery{Percent: n, State: state, OK: true}
 }
 
-// ParseWindowsBattery reads "<percent> <BatteryStatus>" from Win32_Battery
-// (status 2 = on mains power, 1 = discharging, 3 = fully charged, 6-9 =
-// charging).
-func ParseWindowsBattery(out string) Battery {
-	f := strings.Fields(out)
-	if len(f) < 1 {
+// WindowsPowerStatus reads GetSystemPowerStatus: AC line (0 off, 1 on),
+// battery flag (8 charging, 128 no battery, 255 unknown) and percent (255
+// unknown).
+func WindowsPowerStatus(acLine, flag, percent byte) Battery {
+	if flag&128 != 0 || flag == 255 || percent > 100 {
 		return Battery{}
 	}
-	n, err := strconv.Atoi(f[0])
-	if err != nil {
-		return Battery{}
-	}
-	b := Battery{Percent: n, OK: true}
-	if len(f) > 1 {
-		switch f[1] {
-		case "1":
-			b.State = "discharging"
-		case "2":
-			b.State = "on power"
-		case "3":
-			b.State = "charged"
-		case "6", "7", "8", "9":
-			b.State = "charging"
-		}
+	b := Battery{Percent: int(percent), OK: true}
+	switch {
+	case flag&8 != 0:
+		b.State = "charging"
+	case acLine == 1 && percent == 100:
+		b.State = "charged"
+	case acLine == 1:
+		b.State = "on power"
+	case acLine == 0:
+		b.State = "discharging"
 	}
 	return b
 }

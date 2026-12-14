@@ -1,19 +1,21 @@
 package status
 
 import (
-	"syscall"
+	"unsafe"
 
-	"github.com/mrmacsi/any-loop/internal/proc"
+	"golang.org/x/sys/windows"
 )
 
-// ReadBattery reads Win32_Battery through PowerShell (hidden window).
+var getSystemPowerStatus = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetSystemPowerStatus")
+
+// ReadBattery asks Windows directly (GetSystemPowerStatus): no PowerShell.
 func ReadBattery() Battery {
-	cmd := proc.Command("powershell", "-NoProfile", "-NonInteractive", "-Command",
-		`$b = Get-CimInstance Win32_Battery | Select-Object -First 1; if ($b) { "$($b.EstimatedChargeRemaining) $($b.BatteryStatus)" }`)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	out, err := cmd.Output()
-	if err != nil {
+	var s struct {
+		ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag byte
+		BatteryLifeTime, BatteryFullLifeTime                            uint32
+	}
+	if r, _, _ := getSystemPowerStatus.Call(uintptr(unsafe.Pointer(&s))); r == 0 {
 		return Battery{}
 	}
-	return ParseWindowsBattery(string(out))
+	return WindowsPowerStatus(s.ACLineStatus, s.BatteryFlag, s.BatteryLifePercent)
 }

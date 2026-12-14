@@ -11,7 +11,6 @@ import (
 
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/cli"
-	"github.com/mrmacsi/any-loop/internal/daemons"
 	"github.com/mrmacsi/any-loop/internal/proc"
 	"github.com/mrmacsi/any-loop/internal/voice"
 )
@@ -274,42 +273,4 @@ func removeIfEmptySettings(file string) {
 func isDir(p string) bool {
 	info, err := os.Stat(p)
 	return err == nil && info.IsDir()
-}
-
-// removeUserPath takes dir off the user PATH (Windows).
-func removeUserPath(dir string) bool {
-	script := `$d = '` + strings.ReplaceAll(dir, "'", "''") + `'; ` +
-		`$p = [Environment]::GetEnvironmentVariable('Path', 'User'); ` +
-		`if ($p -and (($p -split ';') -contains $d)) { ` +
-		`[Environment]::SetEnvironmentVariable('Path', (($p -split ';') | Where-Object { $_ -and $_ -ne $d }) -join ';', 'User'); 'removed' }`
-	out, err := proc.Command("powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", daemons.EncodePowerShell(script)).Output()
-	return err == nil && strings.Contains(string(out), "removed")
-}
-
-// deleteLater removes dirs from a hidden, detached helper once this process
-// (and the launcher that started it) have exited. PowerShell with an encoded
-// script avoids cmd's quoting rules; it retries while files are still in use.
-func deleteLater(dirs []string) error {
-	quoted := make([]string, len(dirs))
-	for i, d := range dirs {
-		quoted[i] = "'" + strings.ReplaceAll(d, "'", "''") + "'"
-	}
-	script := "Start-Sleep -Seconds 3; foreach ($d in @(" + strings.Join(quoted, ",") + ")) { " +
-		"for ($i = 0; $i -lt 30 -and (Test-Path -LiteralPath $d); $i++) { " +
-		"try { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction Stop } catch { Write-Output (\"retry \" + $d + \": \" + $_.Exception.Message) }; " +
-		"if (Test-Path -LiteralPath $d) { Start-Sleep -Seconds 1 } }; " +
-		"if (Test-Path -LiteralPath $d) { Write-Output (\"left \" + $d) } else { Write-Output (\"deleted \" + $d) } }"
-	log, err := os.OpenFile(filepath.Join(os.TempDir(), "tether-uninstall.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer log.Close()
-	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", daemons.EncodePowerShell(script))
-	cmd.Dir = os.TempDir()
-	cmd.Stdout, cmd.Stderr = log, log
-	hiddenConsole(cmd) // its own hidden console: PowerShell needs one
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	return cmd.Process.Release()
 }
