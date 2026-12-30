@@ -47,6 +47,8 @@ type Listener struct {
 	Owners map[string]bool
 	// StatusCard builds the @status reply; nil leaves @status to the agent.
 	StatusCard func() string
+	// TypePrompt submits a /type message to Claude Code Desktop.
+	TypePrompt func(context.Context, string) error
 }
 
 type msg = map[string]any
@@ -133,6 +135,11 @@ func (l Listener) PollOnce(ctx context.Context) int {
 			l.stranger(ctx, updateID, from, raw)
 			continue
 		}
+
+		reply, _ := message["reply_to_message"].(map[string]any)
+		if text, ok := message["text"].(string); ok && l.handleType(ctx, updateID, text, repliedText(reply)) {
+			continue
+		}
 		if strOf(chat["type"]) != "private" {
 			coachAddressed := l.coachAddressed(message)
 			if (l.Role == "coach") != coachAddressed {
@@ -140,7 +147,6 @@ func (l Listener) PollOnce(ctx context.Context) int {
 			}
 		}
 
-		reply, _ := message["reply_to_message"].(map[string]any)
 		route := RouteMine
 		if l.Machine != "" {
 			raw, _ := textOf(message)

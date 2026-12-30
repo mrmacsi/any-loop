@@ -357,6 +357,30 @@ is busy. Send `@status` for one card with the listener, mouse mover, agent
 (last poll), current and last task, battery, free disk, git state and
 autostart; `tether status` shows the same card in the terminal.
 
+### Send a prompt directly to Claude Code Desktop
+
+Open the intended session in Claude Desktop's **Code** view on macOS or
+Windows and leave its **Prompt** field empty. Send a text message to your
+Telegram bot:
+
+```text
+/type Run the project tests and summarize the result.
+```
+
+Tether fills the Prompt field and clicks **Send**. The bot confirms the
+submission. Claude's answer appears in Claude Desktop. In a group chat,
+configure `TELEGRAM_OWNER_ID`. If you share a bot across computers, send
+`@machine /type <message>` with your machine's tag before the command.
+To send plain `/type` to a default computer, set `TETHER_TYPE_MACHINE` to
+that computer's `TETHER_MACHINE` name in its `.env`.
+
+Run tether in your signed-in desktop session. On macOS, grant Accessibility
+to the app that runs tether (for example Terminal) in **System Settings →
+Privacy & Security → Accessibility**. On Windows, keep Claude Desktop open
+on the unlocked desktop. If tether asks you to bring it to the foreground,
+select the Claude window and resend the command. This feature targets the
+English-language Claude Desktop Code view.
+
 Images: send a photo and the listener saves it to `tether/inbox/` and tells the
 agent where. The agent sends screenshots with `tether notify --photo=PATH
 --message="what it shows"`.

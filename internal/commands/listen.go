@@ -14,6 +14,7 @@ import (
 
 	"github.com/mrmacsi/any-loop/internal/app"
 	"github.com/mrmacsi/any-loop/internal/channel"
+	"github.com/mrmacsi/any-loop/internal/claudedesktop"
 	"github.com/mrmacsi/any-loop/internal/cli"
 	"github.com/mrmacsi/any-loop/internal/listener"
 	"github.com/mrmacsi/any-loop/internal/notifier"
@@ -81,6 +82,7 @@ func (c SystemListen) Run(in cli.Input, o cli.IO) int {
 		Log:         logf,
 		Env:         c.A.Env.Get,
 		Machine:     c.A.Machine(),
+		TypePrompt:  claudedesktop.Submit,
 	}
 	startedAt := time.Now()
 	l.StatusCard = func() string {
